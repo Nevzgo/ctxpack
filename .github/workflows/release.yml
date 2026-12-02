@@ -20,6 +20,8 @@ jobs:
             asset: ctxpack-linux-x64
           - os: windows-latest
             asset: ctxpack-windows-x64.exe
+          - os: macos-latest
+            asset: ctxpack-macos-arm64
     steps:
       - uses: actions/checkout@v4
 
@@ -84,7 +86,11 @@ jobs:
           root = Path.cwd()
           asset = os.environ["CTXPACK_ASSET"]
           name = asset[:-4] if asset.endswith(".exe") else asset
-          # PyInstaller splits --add-data on os.pathsep: ';' on Windows, ':' on Linux.
+          if asset == "ctxpack-macos-arm64" and (
+              platform.system() != "Darwin" or platform.machine().lower() not in ("arm64", "aarch64")
+          ):
+              raise SystemExit(f"ctxpack-macos-arm64 requires Apple Silicon, got {platform.system()} {platform.machine()}")
+          # PyInstaller splits --add-data on os.pathsep: ';' on Windows, ':' on Linux and macOS.
           separator = os.pathsep
           cache = root / "tiktoken_cache"
           work = root / "build" / "pyinstaller"
@@ -163,17 +169,19 @@ jobs:
           merge-multiple: true
           path: dist
 
-      - name: Require both binaries
+      - name: Require all three binaries
         shell: bash
         run: |
           test -f dist/ctxpack-linux-x64
           test -f dist/ctxpack-windows-x64.exe
-          chmod +x dist/ctxpack-linux-x64
+          test -f dist/ctxpack-macos-arm64
+          chmod +x dist/ctxpack-linux-x64 dist/ctxpack-macos-arm64
 
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/ctxpack-linux-x64
             dist/ctxpack-windows-x64.exe
+            dist/ctxpack-macos-arm64
           generate_release_notes: true
           fail_on_unmatched_files: true

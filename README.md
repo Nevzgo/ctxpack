@@ -1,10 +1,35 @@
 # CtxPack
 
+[![Release](https://img.shields.io/badge/release-v1.0.1-7c6af7)](https://github.com/Nevzgo/ctxpack/releases)
+[![Python](https://img.shields.io/badge/python-3.11%2B-3b82f6)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-111111)](https://github.com/Nevzgo/ctxpack/releases)
+
 Pack the files that matter, see what they will cost, and copy a prompt that is ready for the model.
 
 CtxPack is a terminal UI for local projects. You pick files, watch an OpenRouter input-token budget update as the selection changes, and copy XML or Markdown with one key. Token counts use bundled tiktoken vocabularies, so a scan does not need the network. Prices do: live OpenRouter rates when they can be fetched, then a local cache, then a small built-in fallback.
 
 The interface is in Russian. Shortcuts below are the same keys the app shows.
+
+<p align="center">
+  <img src="docs/media/tui-preview.svg" alt="CtxPack terminal: file tree with token counts beside an OpenRouter budget of $0.0420 and a $0.21 five-turn estimate" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/media/graph-preview.svg" alt="CtxPack dependency graph in the Obsidian theme, with Import Network selected and glowing import arrows" width="100%">
+</p>
+
+## Why CtxPack? (vs. repomix / code2prompt)
+
+repomix and code2prompt pack a tree into one prompt from the command line. CtxPack is the live session around that pack: a budget, a graph, and a chance to look before you copy.
+
+| | CtxPack | repomix | code2prompt |
+| --- | --- | --- | --- |
+| Real-time USD budget and 5-turn chat estimate | Yes. OpenRouter input price, updated as the selection changes | Token counts | Token counts |
+| Interactive Obsidian browser graph and ASCII mini-graph | Yes. `g` in the browser, `Shift+G` in the terminal | No | No |
+| AST X-Ray skeleton compression | Yes. `x` keeps Python signatures and docstrings, bodies become `...` | No | No |
+| Smart Git Impact | Yes. `d` selects Git changes, `Shift+D` adds one import hop | No | Can include a git diff, not the import neighborhood |
+| Interactive pre-copy secret detection | Yes. `redact_secrets` opens a review: redact, keep, or cancel | Secrets can be stripped while packing, with no review step | No review step |
 
 ## Features
 
@@ -71,17 +96,25 @@ ctxpack
 
 ### Standalone binaries
 
-GitHub Releases for tags named `v*` include two executables built with PyInstaller:
+GitHub Releases for tags named `v*` include three executables built with PyInstaller:
 
 - `ctxpack-linux-x64`
 - `ctxpack-windows-x64.exe`
+- `ctxpack-macos-arm64` (Apple Silicon)
 
 ```bash
 chmod +x ctxpack-linux-x64
 ./ctxpack-linux-x64
 ```
 
-Both builds carry the `cl100k_base` and `o200k_base` vocabularies, so token counts work without a network connection. Price refresh still calls OpenRouter when you press `u`.
+```bash
+chmod +x ctxpack-macos-arm64
+./ctxpack-macos-arm64
+```
+
+On macOS, if Gatekeeper blocks the unsigned binary, use System Settings → Privacy & Security, or `xattr -d com.apple.quarantine ctxpack-macos-arm64`.
+
+All three builds carry the `cl100k_base` and `o200k_base` vocabularies, so token counts work without a network connection. Price refresh still calls OpenRouter when you press `u`.
 
 On Linux, copying to the clipboard needs `xclip` (X11) or `wl-clipboard` (Wayland). Without one of them, CtxPack still builds the prompt and reports that the clipboard tool is missing.
 

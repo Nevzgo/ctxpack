@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="620" viewBox="0 0 1080 620" role="img" aria-labelledby="tuiTitle tuiDesc">
+  <title id="tuiTitle">CtxPack terminal preview</title>
+  <desc id="tuiDesc">Dark two-panel terminal. The file tree shows checked files and token counts. The budget panel shows an OpenRouter model, a $0.0420 request, a $0.21 five-turn estimate, a context bar, and shortcuts.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12111a"/>
+      <stop offset="1" stop-color="#0c0b12"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7c6af7"/>
+      <stop offset="1" stop-color="#b3a7ff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="1080" height="620" rx="28" fill="url(#bg)"/>
+  <rect x="18" y="18" width="1044" height="584" rx="22" fill="#16151e" stroke="#2a2836" stroke-width="1.5"/>
+  <circle cx="48" cy="46" r="6" fill="#ff5f57"/>
+  <circle cx="70" cy="46" r="6" fill="#febc2e"/>
+  <circle cx="92" cy="46" r="6" fill="#28c840"/>
+  <text x="540" y="51" text-anchor="middle" fill="#9b96ab" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">ctxpack — ~/src/api</text>
+  <rect x="36" y="72" width="620" height="458" rx="16" fill="#12111a" stroke="#2a2836"/>
+  <rect x="672" y="72" width="372" height="458" rx="16" fill="#12111a" stroke="#2a2836"/>
+  <text x="56" y="104" fill="#e8e4f4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">Files</text>
+  <text x="560" y="104" text-anchor="end" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">tokens</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+    <rect x="52" y="122" width="588" height="36" rx="8" fill="#221f33"/>
+    <rect x="64" y="132" width="16" height="16" rx="3" fill="#7c6af7" filter="url(#glow)"/>
+    <path d="M68 140 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
+    <text x="92" y="145" fill="#f4f1ff">src/</text>
+    <text x="620" y="145" text-anchor="end" fill="#b3a7ff">12,408</text>
+    <rect x="88" y="170" width="16" height="16" rx="3" fill="#7c6af7"/>
+    <path d="M92 178 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
+    <text x="116" y="183" fill="#f4f1ff">main.py</text>
+    <text x="620" y="183" text-anchor="end" fill="#c8c2da">1,842</text>
+    <rect x="88" y="204" width="16" height="16" rx="3" fill="none" stroke="#4a4660"/>
+    <text x="116" y="217" fill="#9b96ab">config.py</text>
+    <text x="620" y="217" text-anchor="end" fill="#6f6a82">640</text>
+    <rect x="88" y="238" width="16" height="16" rx="3" fill="#7c6af7"/>
+    <path d="M92 246 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
+    <text x="116" y="251" fill="#f4f1ff">auth.py</text>
+    <text x="620" y="251" text-anchor="end" fill="#c8c2da">2,105</text>
+    <rect x="88" y="272" width="16" height="16" rx="3" fill="none" stroke="#4a4660"/>
+    <text x="116" y="285" fill="#9b96ab">utils.py</text>
+    <text x="620" y="285" text-anchor="end" fill="#6f6a82">318</text>
+    <rect x="64" y="306" width="16" height="16" rx="3" fill="#7c6af7"/>
+    <path d="M68 314 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
+    <text x="92" y="319" fill="#f4f1ff">tests/</text>
+    <text x="620" y="319" text-anchor="end" fill="#b3a7ff">4,110</text>
+    <rect x="88" y="340" width="16" height="16" rx="3" fill="#7c6af7"/>
+    <path d="M92 348 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
+    <text x="116" y="353" fill="#f4f1ff">test_auth.py</text>
+    <text x="620" y="353" text-anchor="end" fill="#c8c2da">1,220</text>
+  </g>
+  <text x="56" y="410" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">4 files selected · X-Ray off · Git impact ready</text>
+  <text x="692" y="104" fill="#e8e4f4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">Budget</text>
+  <text x="692" y="136" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">OPENROUTER</text>
+  <rect x="692" y="148" width="332" height="44" rx="10" fill="#221f33" stroke="#7c6af7"/>
+  <text x="708" y="176" fill="#f4f1ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">anthropic/claude-sonnet</text>
+  <text x="692" y="226" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">SINGLE REQUEST</text>
+  <text x="692" y="262" fill="#b8e9c3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="32" font-weight="700">$0.0420</text>
+  <text x="692" y="300" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">5-TURN CHAT</text>
+  <text x="692" y="336" fill="#e7d38a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="32" font-weight="700">$0.21</text>
+  <text x="692" y="378" fill="#c8c2da" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Context · 18,403 / 200,000</text>
+  <rect x="692" y="392" width="332" height="12" rx="6" fill="#2a2836"/>
+  <rect x="692" y="392" width="140" height="12" rx="6" fill="url(#bar)"/>
+  <text x="692" y="428" fill="#9b96ab" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">exact tiktoken · input price only</text>
+  <rect x="36" y="546" width="1008" height="40" rx="12" fill="#100f16"/>
+  <text x="52" y="571" fill="#b3a7ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Space select   d Git   Shift+D impact   x X-Ray   g graph   v preview   Enter copy</text>
+</svg>

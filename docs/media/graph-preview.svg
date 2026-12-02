@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="620" viewBox="0 0 1080 620" role="img" aria-labelledby="graphTitle graphDesc">
+  <title id="graphTitle">CtxPack dependency graph preview</title>
+  <desc id="graphDesc">Dark Obsidian graph with glowing accent nodes, highlighted import arrows, and an Import Network / Folder Tree switch.</desc>
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#7c6af7" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#7c6af7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stage" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14131c"/>
+      <stop offset="1" stop-color="#0d0c13"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#7c6af7"/>
+    </marker>
+    <marker id="arrowDim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4c4864"/>
+    </marker>
+    <filter id="nodeglow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="1080" height="620" rx="28" fill="#0c0b12"/>
+  <rect x="18" y="18" width="1044" height="584" rx="22" fill="url(#stage)" stroke="#2a2836" stroke-width="1.5"/>
+  <text x="44" y="58" fill="#f4f1ff" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">Dependency graph</text>
+  <text x="44" y="82" fill="#8d879e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">localhost · spring layout · one hop highlighted</text>
+  <g font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+    <rect x="690" y="40" width="168" height="34" rx="17" fill="#7c6af7"/>
+    <text x="774" y="62" text-anchor="middle" fill="#0f1117" font-weight="700">Import Network</text>
+    <rect x="866" y="40" width="150" height="34" rx="17" fill="#1b1a24" stroke="#3a364c"/>
+    <text x="941" y="62" text-anchor="middle" fill="#c8c2da">Folder Tree</text>
+  </g>
+  <path d="M250 250 C 360 210, 430 210, 520 250" fill="none" stroke="#7c6af7" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <path d="M620 280 C 700 300, 740 340, 790 390" fill="none" stroke="#7c6af7" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <path d="M600 240 C 680 180, 760 150, 830 150" fill="none" stroke="#7c6af7" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <path d="M860 430 C 900 480, 900 510, 870 545" fill="none" stroke="#4c4864" stroke-width="1.6" marker-end="url(#arrowDim)"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+    <circle cx="210" cy="250" r="46" fill="url(#halo)"/>
+    <rect x="150" y="226" width="120" height="48" rx="14" fill="#241f3d" stroke="#7c6af7" stroke-width="1.6" filter="url(#nodeglow)"/>
+    <text x="210" y="255" text-anchor="middle" fill="#f4f1ff">main.py</text>
+    <circle cx="560" cy="250" r="52" fill="url(#halo)"/>
+    <rect x="492" y="222" width="136" height="56" rx="16" fill="#2a2348" stroke="#c4b8ff" stroke-width="2" filter="url(#nodeglow)"/>
+    <text x="560" y="255" text-anchor="middle" fill="#ffffff" font-weight="700">auth.py</text>
+    <rect x="760" y="118" width="150" height="48" rx="14" fill="#1a1924" stroke="#5c5678"/>
+    <text x="835" y="147" text-anchor="middle" fill="#d9d4ea">config.py</text>
+    <rect x="742" y="392" width="168" height="48" rx="14" fill="#241f3d" stroke="#7c6af7" filter="url(#nodeglow)"/>
+    <text x="826" y="421" text-anchor="middle" fill="#f4f1ff">database.py</text>
+    <rect x="790" y="530" width="140" height="44" rx="14" fill="#14131c" stroke="#3a364c"/>
+    <text x="860" y="557" text-anchor="middle" fill="#8d879e">utils.py</text>
+  </g>
+  <text x="44" y="568" fill="#8d879e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Accent edges are the direct import hop. utils.py stays one step further out.</text>
+</svg>
