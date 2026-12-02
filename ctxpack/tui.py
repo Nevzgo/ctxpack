@@ -52,10 +52,9 @@ from .scanner import (
 from .secrets import SecretFinding, format_finding
 
 
-# Replace OWNER and the two address constants when publishing the project.
 GITHUB_URL = "https://github.com/Nevzgo/ctxpack"
-USDT_TRC20_ADDRESS = "Адрес USDT TRC20 не указан"
-TON_ADDRESS = "Адрес TON не указан"
+USDT_TRC20_ADDRESS = "TA68HChPw8nh1bCSMswFwyPCozpfyxwgJa"
+TON_ADDRESS = "UQBipclLMw_5iOXriCEB5TxLrmKVBrGKTN25KM38eCK4s3CY"
 _ONBOARDING = "Первый запуск: Space — выбор | d — Git | Shift+D — зависимости | v — просмотр | / — фильтр | x — скелет | g — браузер | ? — справка"
 _THEME_OPTIONS = [
     ("Obsidian", "obsidian"), ("Cyberpunk", "cyberpunk"), ("Catppuccin", "catppuccin"),

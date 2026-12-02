@@ -98,7 +98,7 @@ CtxPack is free under the MIT license. If it saves you a context window, you can
 
 | Network | Address |
 | --- | --- |
-| USDT (TRC20) | `YOUR_USDT_TRC20_ADDRESS` |
-| TON | `YOUR_TON_ADDRESS` |
+| USDT (TRC20) | `TA68HChPw8nh1bCSMswFwyPCozpfyxwgJa` |
+| TON | `UQBipclLMw_5iOXriCEB5TxLrmKVBrGKTN25KM38eCK4s3CY` |
 
-Replace the placeholders before publishing a wallet address. The same two lines appear in the in-app help.
+The same two lines appear in the in-app help.
