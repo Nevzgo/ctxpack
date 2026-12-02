@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ctxpack"
+version = "0.1.0"
+description = "Select, budget, and pack local project files for language models in a terminal UI."
+requires-python = ">=3.11"
+dependencies = [
+    "textual>=8.0,<9",
+    "tiktoken>=0.12,<1",
+    "pyperclip>=1.9,<2",
+]
+
+[project.scripts]
+ctxpack = "ctxpack.main:entrypoint"
+
+[tool.setuptools.packages.find]
+include = ["ctxpack"]
+
+[tool.setuptools.package-data]
+ctxpack = ["data/*.gz"]
