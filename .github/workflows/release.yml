@@ -84,7 +84,8 @@ jobs:
           root = Path.cwd()
           asset = os.environ["CTXPACK_ASSET"]
           name = asset[:-4] if asset.endswith(".exe") else asset
-          separator = ";" if platform.system() == "Windows" else ":"
+          # PyInstaller splits --add-data on os.pathsep: ';' on Windows, ':' on Linux.
+          separator = os.pathsep
           cache = root / "tiktoken_cache"
           work = root / "build" / "pyinstaller"
           work.mkdir(parents=True, exist_ok=True)
@@ -135,14 +136,13 @@ jobs:
 
       - name: Smoke-test --help
         shell: bash
+        env:
+          PYTHONUTF8: "1"
+          PYTHONIOENCODING: "utf-8"
         run: |
-          if [ "${{ matrix.asset }}" = "ctxpack-windows-x64.exe" ]; then
-            chmod +x dist/ctxpack-windows-x64.exe || true
-            dist/ctxpack-windows-x64.exe --help
-          else
-            chmod +x dist/ctxpack-linux-x64
-            dist/ctxpack-linux-x64 --help
-          fi
+          binary="dist/${{ matrix.asset }}"
+          chmod +x "$binary" || true
+          "$binary" --help
 
       - uses: actions/upload-artifact@v4
         with:
@@ -154,6 +154,8 @@ jobs:
     name: Publish GitHub Release
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
