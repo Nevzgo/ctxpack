@@ -53,7 +53,7 @@ from .secrets import SecretFinding, format_finding
 
 
 # Replace OWNER and the two address constants when publishing the project.
-GITHUB_URL = "https://github.com/OWNER/CtxPack"
+GITHUB_URL = "https://github.com/Nevzgo/ctxpack"
 USDT_TRC20_ADDRESS = "Адрес USDT TRC20 не указан"
 TON_ADDRESS = "Адрес TON не указан"
 _ONBOARDING = "Первый запуск: Space — выбор | d — Git | Shift+D — зависимости | v — просмотр | / — фильтр | x — скелет | g — браузер | ? — справка"

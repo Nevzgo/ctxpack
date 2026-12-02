@@ -1,0 +1,177 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: ctxpack-linux-x64
+          - os: windows-latest
+            asset: ctxpack-windows-x64.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CtxPack and PyInstaller
+        shell: bash
+        run: python -m pip install --upgrade pip && python -m pip install pyinstaller .
+
+      - name: Cache cl100k_base and o200k_base
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          cache = Path("tiktoken_cache").resolve()
+          cache.mkdir(exist_ok=True)
+          os.environ["TIKTOKEN_CACHE_DIR"] = str(cache)
+
+          import tiktoken
+
+          for name in ("cl100k_base", "o200k_base"):
+              encoding = tiktoken.get_encoding(name)
+              if not encoding.encode_ordinary("ctxpack"):
+                  raise SystemExit(f"{name} did not encode text")
+
+          blobs = [path for path in cache.iterdir() if path.is_file() and path.stat().st_size > 0]
+          if len(blobs) < 2:
+              raise SystemExit(f"expected cached blobs for both encodings, found {[path.name for path in blobs]}")
+
+          # The app reads the gzip tables in ctxpack/data and must not download them.
+          import socket
+
+          class _Blocked(socket.socket):
+              def __init__(self, *args, **kwargs):
+                  raise OSError("network disabled")
+
+          socket.socket = _Blocked
+          from ctxpack.scanner import count_ordinary_tokens
+
+          for name in ("cl100k_base", "o200k_base"):
+              if count_ordinary_tokens("ctxpack", name) <= 0:
+                  raise SystemExit(f"vendored {name} failed offline")
+          print(f"cached {len(blobs)} tiktoken blobs; vendored vocabularies loaded offline")
+          PY
+
+      - name: Build standalone binary
+        shell: bash
+        env:
+          CTXPACK_ASSET: ${{ matrix.asset }}
+        run: |
+          python - <<'PY'
+          import os
+          import platform
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          root = Path.cwd()
+          asset = os.environ["CTXPACK_ASSET"]
+          name = asset[:-4] if asset.endswith(".exe") else asset
+          separator = ";" if platform.system() == "Windows" else ":"
+          cache = root / "tiktoken_cache"
+          work = root / "build" / "pyinstaller"
+          work.mkdir(parents=True, exist_ok=True)
+
+          entry = work / "ctxpack_entry.py"
+          entry.write_text(
+              "from ctxpack.main import entrypoint\n\n"
+              "if __name__ == '__main__':\n"
+              "    entrypoint()\n",
+              encoding="utf-8",
+          )
+          hook = work / "rthook_tiktoken.py"
+          hook.write_text(
+              "import os\n"
+              "import sys\n\n"
+              "root = getattr(sys, '_MEIPASS', None)\n"
+              "if root:\n"
+              "    cache = os.path.join(root, 'tiktoken_cache')\n"
+              "    if os.path.isdir(cache):\n"
+              "        os.environ['TIKTOKEN_CACHE_DIR'] = cache\n",
+              encoding="utf-8",
+          )
+
+          data = root / "ctxpack" / "data"
+          command = [
+              sys.executable, "-m", "PyInstaller",
+              "--noconfirm", "--clean", "--onefile", "--console",
+              "--name", name,
+              "--distpath", str(root / "dist"),
+              "--workpath", str(work / "work"),
+              "--specpath", str(work),
+              "--collect-all", "textual",
+              "--collect-all", "rich",
+              "--collect-all", "tiktoken",
+              "--collect-all", "ctxpack",
+              "--add-data", f"{data / 'cl100k_base.gz'}{separator}ctxpack/data",
+              "--add-data", f"{data / 'o200k_base.gz'}{separator}ctxpack/data",
+              "--add-data", f"{cache}{separator}tiktoken_cache",
+              "--runtime-hook", str(hook),
+              str(entry),
+          ]
+          subprocess.check_call(command)
+          expected = root / "dist" / (name + (".exe" if platform.system() == "Windows" else ""))
+          if not expected.is_file() or expected.stat().st_size < 1_000_000:
+              raise SystemExit(f"binary missing or unexpectedly small: {expected}")
+          print(f"built {expected} ({expected.stat().st_size} bytes)")
+          PY
+
+      - name: Smoke-test --help
+        shell: bash
+        run: |
+          if [ "${{ matrix.asset }}" = "ctxpack-windows-x64.exe" ]; then
+            chmod +x dist/ctxpack-windows-x64.exe || true
+            dist/ctxpack-windows-x64.exe --help
+          else
+            chmod +x dist/ctxpack-linux-x64
+            dist/ctxpack-linux-x64 --help
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ctxpack-*
+          merge-multiple: true
+          path: dist
+
+      - name: Require both binaries
+        shell: bash
+        run: |
+          test -f dist/ctxpack-linux-x64
+          test -f dist/ctxpack-windows-x64.exe
+          chmod +x dist/ctxpack-linux-x64
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/ctxpack-linux-x64
+            dist/ctxpack-windows-x64.exe
+          generate_release_notes: true
+          fail_on_unmatched_files: true

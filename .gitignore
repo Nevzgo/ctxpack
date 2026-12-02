@@ -1,3 +1,6 @@
-__pycache__/
-.venv/
+build/
+dist/
 *.egg-info/
+.venv/
+__pycache__/
+.ctxpack_presets.json
