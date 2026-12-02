@@ -1315,3 +1315,20 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(any("xclip" in note.message for note in app._notifications))
                 await pilot.press("q")
 
+
+class CliEncodingTests(unittest.TestCase):
+    def test_help_survives_a_cp1252_console(self) -> None:
+        import io
+
+        from ctxpack.main import main
+
+        stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
+        stderr = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
+        with patch("sys.stdout", stdout), patch("sys.stderr", stderr):
+            code = main(["-h"])
+            stdout.flush()
+            text = stdout.buffer.getvalue().decode("utf-8")
+        self.assertEqual(code, 0)
+        self.assertIn("Использование", text)
+        self.assertIn("ctxpack", text)
+

@@ -25,7 +25,20 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, f"Ошибка аргументов: {message}\n")
 
 
+def _prefer_utf8_stdio() -> None:
+    """Help text is Russian. A cp1252 Windows console must not crash on it."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _prefer_utf8_stdio()
     parser = _Parser(prog="ctxpack", usage="%(prog)s [-h] [путь]", add_help=False,
                      description="Выбор файлов проекта, оценка стоимости и сборка промпта.")
     group = parser.add_argument_group("Аргументы")
