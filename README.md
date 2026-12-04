@@ -16,7 +16,7 @@ The interface is in Russian. Shortcuts below are the same keys the app shows.
 </p>
 
 <p align="center">
-  <img src="docs/media/graph-preview.svg" alt="CtxPack dependency graph in the Obsidian theme, with Import Network selected and glowing import arrows" width="100%">
+  <img src="docs/media/graph-preview.svg" alt="CtxPack dependency graph: Граф зависимостей selected, hovered tui.py lighting graph.py, and dimmed unrelated files" width="100%">
 </p>
 
 ## Why CtxPack? (vs. repomix / code2prompt)

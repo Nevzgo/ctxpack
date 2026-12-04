@@ -1,67 +1,96 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="640" viewBox="0 0 1080 640" role="img" aria-labelledby="tuiTitle tuiDesc">
   <title id="tuiTitle">CtxPack classic terminal layout</title>
-  <desc id="tuiDesc">Default classic layout: full-height panes titled Файлы проекта and Бюджет, with model, selection, input cost, five-turn dialog, context bar, and the shortcut footer.</desc>
+  <desc id="tuiDesc">Default classic layout: full-height panes titled Файлы проекта and Бюджет, with Модель, Выборка, Стоимость ввода, Диалог (5 ходов), a Контекст progress bar, and the shortcut footer.</desc>
   <rect width="1080" height="640" fill="#15161d"/>
-  <rect x="0" y="0" width="1080" height="28" fill="#2b2738"/>
-  <text x="16" y="19" fill="#e1dfeb" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">CtxPack</text>
-  <text x="92" y="19" fill="#b7b2c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">— api</text>
-  <rect x="8" y="36" width="700" height="560" rx="8" fill="none" stroke="#7c6af7" stroke-width="1.5"/>
-  <rect x="28" y="28" width="132" height="16" fill="#15161d"/>
-  <text x="34" y="40" fill="#7c6af7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">Файлы проекта</text>
+  <rect width="1080" height="28" fill="#2b2738"/>
+  <text x="14" y="19" fill="#e1dfeb" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">CtxPack</text>
+  <text x="86" y="19" fill="#b7b2c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">— api</text>
+
+  <rect x="1" y="29" width="700" height="576" rx="6" fill="#191920" stroke="#7c6af7" stroke-width="1.5"/>
+  <rect x="701" y="29" width="378" height="576" rx="6" fill="#15161d" stroke="#7c6af7" stroke-width="1.5"/>
+  <rect x="16" y="22" width="128" height="16" fill="#15161d"/>
+  <text x="22" y="34" fill="#7c6af7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Файлы проекта</text>
+  <rect x="716" y="22" width="70" height="16" fill="#15161d"/>
+  <text x="722" y="34" fill="#7c6af7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Бюджет</text>
+
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
-    <text x="24" y="78" fill="#7c6af7">▼</text>
-    <rect x="44" y="64" width="22" height="18" rx="2" fill="#7c6af7"/>
-    <text x="48" y="78" fill="#0f1117">x</text>
-    <text x="74" y="78" fill="#e1dfeb">src</text>
-    <text x="680" y="78" text-anchor="end" fill="#aaa5b7">12,408 токенов</text>
-    <rect x="68" y="96" width="22" height="18" rx="2" fill="#7c6af7"/>
-    <text x="72" y="110" fill="#0f1117">x</text>
-    <text x="98" y="110" fill="#e1dfeb">main.py</text>
-    <text x="680" y="110" text-anchor="end" fill="#aaa5b7">1,842 токенов</text>
-    <rect x="68" y="128" width="22" height="18" rx="2" fill="none" stroke="#aaa5b7"/>
-    <text x="98" y="142" fill="#e1dfeb">config.py</text>
-    <text x="680" y="142" text-anchor="end" fill="#aaa5b7">640 токенов</text>
-    <rect x="68" y="160" width="22" height="18" rx="2" fill="#7c6af7"/>
-    <text x="72" y="174" fill="#0f1117">x</text>
-    <text x="98" y="174" fill="#e1dfeb">auth.py</text>
-    <text x="680" y="174" text-anchor="end" fill="#aaa5b7">2,105 токенов</text>
-    <rect x="68" y="192" width="22" height="18" rx="2" fill="none" stroke="#aaa5b7"/>
-    <text x="98" y="206" fill="#e1dfeb">utils.py</text>
-    <text x="680" y="206" text-anchor="end" fill="#aaa5b7">318 токенов</text>
-    <text x="24" y="238" fill="#7c6af7">▼</text>
-    <rect x="44" y="224" width="22" height="18" rx="2" fill="#7c6af7"/>
-    <text x="48" y="238" fill="#0f1117">x</text>
-    <text x="74" y="238" fill="#e1dfeb">tests</text>
-    <text x="680" y="238" text-anchor="end" fill="#aaa5b7">4,110 токенов</text>
-    <rect x="68" y="256" width="22" height="18" rx="2" fill="#7c6af7"/>
-    <text x="72" y="270" fill="#0f1117">x</text>
-    <text x="98" y="270" fill="#e1dfeb">test_auth.py</text>
-    <text x="680" y="270" text-anchor="end" fill="#aaa5b7">1,220 токенов</text>
+    <text x="18" y="68" fill="#7c6af7">▼</text>
+    <rect x="38" y="54" width="28" height="18" rx="2" fill="#7c6af7"/>
+    <text x="42" y="68" fill="#0f1117">[x]</text>
+    <text x="74" y="68" fill="#e1dfeb">src</text>
+    <text x="682" y="68" text-anchor="end" fill="#aaa5b7">12,408 токенов</text>
+
+    <rect x="18" y="82" width="684" height="22" fill="#7c6af7"/>
+    <text x="34" y="98" fill="#0f1117">├─</text>
+    <text x="62" y="98" fill="#0f1117">[x]  main.py</text>
+    <text x="682" y="98" text-anchor="end" fill="#0f1117">1,842 токенов</text>
+
+    <text x="34" y="128" fill="#5c5770">├─</text>
+    <text x="62" y="128" fill="#aaa5b7">[ ]</text>
+    <text x="98" y="128" fill="#e1dfeb">config.py</text>
+    <text x="682" y="128" text-anchor="end" fill="#aaa5b7">640 токенов</text>
+
+    <text x="34" y="158" fill="#5c5770">├─</text>
+    <rect x="58" y="144" width="28" height="18" rx="2" fill="#7c6af7"/>
+    <text x="62" y="158" fill="#0f1117">[x]</text>
+    <text x="98" y="158" fill="#e1dfeb">auth.py</text>
+    <text x="682" y="158" text-anchor="end" fill="#aaa5b7">2,105 токенов</text>
+
+    <text x="34" y="188" fill="#5c5770">└─</text>
+    <text x="62" y="188" fill="#aaa5b7">[ ]</text>
+    <text x="98" y="188" fill="#e1dfeb">utils.py</text>
+    <text x="682" y="188" text-anchor="end" fill="#aaa5b7">318 токенов</text>
+
+    <text x="18" y="226" fill="#7c6af7">▼</text>
+    <rect x="38" y="212" width="28" height="18" rx="2" fill="#7c6af7"/>
+    <text x="42" y="226" fill="#0f1117">[x]</text>
+    <text x="74" y="226" fill="#e1dfeb">tests</text>
+    <text x="682" y="226" text-anchor="end" fill="#aaa5b7">4,110 токенов</text>
+
+    <text x="34" y="256" fill="#5c5770">└─</text>
+    <rect x="58" y="242" width="28" height="18" rx="2" fill="#7c6af7"/>
+    <text x="62" y="256" fill="#0f1117">[x]</text>
+    <text x="98" y="256" fill="#e1dfeb">test_auth.py</text>
+    <text x="682" y="256" text-anchor="end" fill="#aaa5b7">1,220 токенов</text>
   </g>
-  <text x="24" y="560" fill="#b7b2c6" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Доступно файлов: 6</text>
-  <rect x="716" y="36" width="356" height="560" rx="8" fill="none" stroke="#7c6af7" stroke-width="1.5"/>
-  <rect x="736" y="28" width="72" height="16" fill="#15161d"/>
-  <text x="742" y="40" fill="#7c6af7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">Бюджет</text>
+  <text x="18" y="580" fill="#b7b2c6" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Доступно файлов: 6</text>
+
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-    <text x="732" y="78" fill="#ccc4de" font-size="14" font-weight="700">Модель</text>
-    <text x="732" y="102" fill="#e1dfeb" font-size="15">Claude 3.7 Sonnet</text>
-    <text x="732" y="122" fill="#b9b4c8" font-size="13">anthropic/claude-3.7-sonnet</text>
-    <text x="732" y="158" fill="#ccc4de" font-size="14" font-weight="700">Выборка</text>
-    <text x="732" y="182" fill="#e1dfeb" font-size="15">Файлов: 4</text>
-    <text x="732" y="202" fill="#e1dfeb" font-size="15">≈ 8,275 токенов</text>
-    <text x="732" y="238" fill="#ccc4de" font-size="14" font-weight="700">Стоимость ввода</text>
-    <text x="732" y="272" fill="#8bdfad" font-size="28" font-weight="700">$0.0420</text>
-    <text x="732" y="304" fill="#b9b4c8" font-size="15">Диалог (5 ходов): ~$0.21</text>
-    <text x="732" y="332" fill="#b9b4c8" font-size="13">Скелет: выкл · клавиша x</text>
-    <text x="732" y="368" fill="#ccc4de" font-size="14" font-weight="700">Контекст</text>
-    <text x="732" y="392" fill="#e1dfeb" font-size="15">8,275 / 200,000</text>
-    <rect x="732" y="406" width="320" height="10" rx="2" fill="#2a2836"/>
-    <rect x="732" y="406" width="96" height="10" rx="2" fill="#7c6af7"/>
-    <text x="732" y="444" fill="#ccc4de" font-size="14" font-weight="700">Цены</text>
-    <text x="732" y="468" fill="#b9b4c8" font-size="13">OpenRouter</text>
-    <text x="732" y="520" fill="#b9b4c8" font-size="12">Оценка по содержимому файлов.</text>
-    <text x="732" y="538" fill="#b9b4c8" font-size="12">Дерево и оформление добавляют токены.</text>
+    <text x="720" y="64" fill="#ccc4de" font-size="14" font-weight="700">Модель</text>
+    <text x="720" y="90" fill="#e1dfeb" font-size="16">Claude 3.7 Sonnet</text>
+    <text x="720" y="112" fill="#b9b4c8" font-size="13">anthropic/claude-3.7-sonnet</text>
+
+    <text x="720" y="150" fill="#ccc4de" font-size="14" font-weight="700">Выборка</text>
+    <text x="720" y="174" fill="#e1dfeb" font-size="15">Файлов: 4</text>
+    <text x="720" y="196" fill="#e1dfeb" font-size="15">≈ 8,275 токенов</text>
+
+    <text x="720" y="234" fill="#ccc4de" font-size="14" font-weight="700">Стоимость ввода</text>
+    <text x="720" y="270" fill="#8bdfad" font-size="28" font-weight="700">$0.0420</text>
+    <text x="720" y="300" fill="#b9b4c8" font-size="15">Диалог (5 ходов): ~$0.21</text>
+    <text x="720" y="322" fill="#b9b4c8" font-size="13">Скелет: выкл · клавиша x</text>
+
+    <text x="720" y="360" fill="#ccc4de" font-size="14" font-weight="700">Контекст</text>
+    <text x="720" y="384" fill="#e1dfeb" font-size="15">4.1% / 200,000</text>
+    <rect x="720" y="394" width="340" height="16" rx="3" fill="#2a2836"/>
+    <rect x="720" y="394" width="20" height="16" rx="3" fill="#7c6af7"/>
+
+    <text x="720" y="436" fill="#ccc4de" font-size="14" font-weight="700">Цены</text>
+    <text x="720" y="458" fill="#b9b4c8" font-size="13">OpenRouter</text>
+    <text x="720" y="548" fill="#b9b4c8" font-size="12">Оценка по содержимому файлов.</text>
+    <text x="720" y="566" fill="#b9b4c8" font-size="12">Дерево и оформление добавляют токены.</text>
   </g>
-  <rect x="0" y="606" width="1080" height="34" fill="#292734"/>
-  <text x="12" y="628" fill="#d9d4ea" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">Space Выбор   d Git   Shift+D Git+   v Просмотр   x Скелет   g Граф   Shift+G Терминал   s Настройки   Enter Копия   q Выход</text>
+
+  <rect y="606" width="1080" height="34" fill="#292734"/>
+  <text y="627" fill="#d9d4ea" font-family="DejaVu Sans Mono, Liberation Mono, ui-monospace, monospace" font-size="13">
+    <tspan x="10" fill="#c4b8ff">Space</tspan><tspan> Выбор</tspan>
+    <tspan x="118" fill="#c4b8ff">d</tspan><tspan> Git</tspan>
+    <tspan x="178" fill="#c4b8ff">Shift+D</tspan><tspan> Git+</tspan>
+    <tspan x="292" fill="#c4b8ff">v</tspan><tspan> Просмотр</tspan>
+    <tspan x="396" fill="#c4b8ff">x</tspan><tspan> Скелет</tspan>
+    <tspan x="484" fill="#c4b8ff">g</tspan><tspan> Граф</tspan>
+    <tspan x="556" fill="#c4b8ff">Shift+G</tspan><tspan> Терминал</tspan>
+    <tspan x="716" fill="#c4b8ff">s</tspan><tspan> Настройки</tspan>
+    <tspan x="834" fill="#c4b8ff">Enter</tspan><tspan> Копия</tspan>
+    <tspan x="960" fill="#c4b8ff">q</tspan><tspan> Выход</tspan>
+  </text>
 </svg>
