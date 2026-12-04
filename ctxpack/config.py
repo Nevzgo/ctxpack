@@ -33,6 +33,7 @@ class AppConfig:
     theme_preset: str = "obsidian"
     redact_secrets: bool = True
     prompt_template: str = "none"
+    ui_layout: Literal["classic", "cards"] = "classic"
 
 
 DEFAULT_CONFIG: Final[AppConfig] = AppConfig(
@@ -54,6 +55,7 @@ DEFAULT_CONFIG: Final[AppConfig] = AppConfig(
     theme_preset="obsidian",
     redact_secrets=True,
     prompt_template="none",
+    ui_layout="classic",
 )
 
 # Selecting a preset writes its accent. A later manual hex edit is stored as "custom"
@@ -96,6 +98,7 @@ THEME_SURFACES: Final[dict[str, dict[str, str]]] = {
         "footer": "#1c1c1f", "text": "#f4f4f5", "graph_bg": "#111113", "graph_panel": "#161618",
     },
 }
+UI_LAYOUTS: Final[frozenset[str]] = frozenset({"classic", "cards"})
 _THEME_IDS = frozenset((*THEME_PRESETS, CUSTOM_THEME))
 _TEMPLATE_IDS = frozenset((*PROMPT_TEMPLATES, CUSTOM_TEMPLATE))
 
@@ -161,6 +164,12 @@ def surfaces_for(theme_preset: str) -> dict[str, str]:
 def parse_theme_preset(value: object) -> str:
     if not isinstance(value, str) or value not in _THEME_IDS:
         raise ConfigError("Выберите допустимую цветовую тему.")
+    return value
+
+
+def parse_ui_layout(value: object) -> str:
+    if not isinstance(value, str) or value not in UI_LAYOUTS:
+        raise ConfigError("Выберите допустимый макет интерфейса.")
     return value
 
 
@@ -312,9 +321,10 @@ def _validate(data: object) -> AppConfig:
         "Параметр redact_secrets должен быть логическим.",
     )
     template = parse_prompt_template(values.get("prompt_template", DEFAULT_CONFIG.prompt_template))
+    layout = parse_ui_layout(values.get("ui_layout", DEFAULT_CONFIG.ui_layout))
     return AppConfig(
         model.strip(), tree, fmt, gitignore, ignore, threshold, prefix, strip_empty, theme,
-        width, border, accent, invert, animations, transition, preset, redact, template,
+        width, border, accent, invert, animations, transition, preset, redact, template, layout,
     )
 
 

@@ -1,75 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="620" viewBox="0 0 1080 620" role="img" aria-labelledby="tuiTitle tuiDesc">
-  <title id="tuiTitle">CtxPack terminal preview</title>
-  <desc id="tuiDesc">Dark two-panel terminal. The file tree shows checked files and token counts. The budget panel shows an OpenRouter model, a $0.0420 request, a $0.21 five-turn estimate, a context bar, and shortcuts.</desc>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#12111a"/>
-      <stop offset="1" stop-color="#0c0b12"/>
-    </linearGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#7c6af7"/>
-      <stop offset="1" stop-color="#b3a7ff"/>
-    </linearGradient>
-    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="6" result="b"/>
-      <feMerge>
-        <feMergeNode in="b"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>
-  <rect width="1080" height="620" rx="28" fill="url(#bg)"/>
-  <rect x="18" y="18" width="1044" height="584" rx="22" fill="#16151e" stroke="#2a2836" stroke-width="1.5"/>
-  <circle cx="48" cy="46" r="6" fill="#ff5f57"/>
-  <circle cx="70" cy="46" r="6" fill="#febc2e"/>
-  <circle cx="92" cy="46" r="6" fill="#28c840"/>
-  <text x="540" y="51" text-anchor="middle" fill="#9b96ab" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">ctxpack — ~/src/api</text>
-  <rect x="36" y="72" width="620" height="458" rx="16" fill="#12111a" stroke="#2a2836"/>
-  <rect x="672" y="72" width="372" height="458" rx="16" fill="#12111a" stroke="#2a2836"/>
-  <text x="56" y="104" fill="#e8e4f4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">Files</text>
-  <text x="560" y="104" text-anchor="end" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">tokens</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="640" viewBox="0 0 1080 640" role="img" aria-labelledby="tuiTitle tuiDesc">
+  <title id="tuiTitle">CtxPack classic terminal layout</title>
+  <desc id="tuiDesc">Default classic layout: full-height panes titled Файлы проекта and Бюджет, with model, selection, input cost, five-turn dialog, context bar, and the shortcut footer.</desc>
+  <rect width="1080" height="640" fill="#15161d"/>
+  <rect x="0" y="0" width="1080" height="28" fill="#2b2738"/>
+  <text x="16" y="19" fill="#e1dfeb" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">CtxPack</text>
+  <text x="92" y="19" fill="#b7b2c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">— api</text>
+  <rect x="8" y="36" width="700" height="560" rx="8" fill="none" stroke="#7c6af7" stroke-width="1.5"/>
+  <rect x="28" y="28" width="132" height="16" fill="#15161d"/>
+  <text x="34" y="40" fill="#7c6af7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">Файлы проекта</text>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
-    <rect x="52" y="122" width="588" height="36" rx="8" fill="#221f33"/>
-    <rect x="64" y="132" width="16" height="16" rx="3" fill="#7c6af7" filter="url(#glow)"/>
-    <path d="M68 140 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
-    <text x="92" y="145" fill="#f4f1ff">src/</text>
-    <text x="620" y="145" text-anchor="end" fill="#b3a7ff">12,408</text>
-    <rect x="88" y="170" width="16" height="16" rx="3" fill="#7c6af7"/>
-    <path d="M92 178 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
-    <text x="116" y="183" fill="#f4f1ff">main.py</text>
-    <text x="620" y="183" text-anchor="end" fill="#c8c2da">1,842</text>
-    <rect x="88" y="204" width="16" height="16" rx="3" fill="none" stroke="#4a4660"/>
-    <text x="116" y="217" fill="#9b96ab">config.py</text>
-    <text x="620" y="217" text-anchor="end" fill="#6f6a82">640</text>
-    <rect x="88" y="238" width="16" height="16" rx="3" fill="#7c6af7"/>
-    <path d="M92 246 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
-    <text x="116" y="251" fill="#f4f1ff">auth.py</text>
-    <text x="620" y="251" text-anchor="end" fill="#c8c2da">2,105</text>
-    <rect x="88" y="272" width="16" height="16" rx="3" fill="none" stroke="#4a4660"/>
-    <text x="116" y="285" fill="#9b96ab">utils.py</text>
-    <text x="620" y="285" text-anchor="end" fill="#6f6a82">318</text>
-    <rect x="64" y="306" width="16" height="16" rx="3" fill="#7c6af7"/>
-    <path d="M68 314 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
-    <text x="92" y="319" fill="#f4f1ff">tests/</text>
-    <text x="620" y="319" text-anchor="end" fill="#b3a7ff">4,110</text>
-    <rect x="88" y="340" width="16" height="16" rx="3" fill="#7c6af7"/>
-    <path d="M92 348 l3 3 7-8" fill="none" stroke="#0f1117" stroke-width="2"/>
-    <text x="116" y="353" fill="#f4f1ff">test_auth.py</text>
-    <text x="620" y="353" text-anchor="end" fill="#c8c2da">1,220</text>
+    <text x="24" y="78" fill="#7c6af7">▼</text>
+    <rect x="44" y="64" width="22" height="18" rx="2" fill="#7c6af7"/>
+    <text x="48" y="78" fill="#0f1117">x</text>
+    <text x="74" y="78" fill="#e1dfeb">src</text>
+    <text x="680" y="78" text-anchor="end" fill="#aaa5b7">12,408 токенов</text>
+    <rect x="68" y="96" width="22" height="18" rx="2" fill="#7c6af7"/>
+    <text x="72" y="110" fill="#0f1117">x</text>
+    <text x="98" y="110" fill="#e1dfeb">main.py</text>
+    <text x="680" y="110" text-anchor="end" fill="#aaa5b7">1,842 токенов</text>
+    <rect x="68" y="128" width="22" height="18" rx="2" fill="none" stroke="#aaa5b7"/>
+    <text x="98" y="142" fill="#e1dfeb">config.py</text>
+    <text x="680" y="142" text-anchor="end" fill="#aaa5b7">640 токенов</text>
+    <rect x="68" y="160" width="22" height="18" rx="2" fill="#7c6af7"/>
+    <text x="72" y="174" fill="#0f1117">x</text>
+    <text x="98" y="174" fill="#e1dfeb">auth.py</text>
+    <text x="680" y="174" text-anchor="end" fill="#aaa5b7">2,105 токенов</text>
+    <rect x="68" y="192" width="22" height="18" rx="2" fill="none" stroke="#aaa5b7"/>
+    <text x="98" y="206" fill="#e1dfeb">utils.py</text>
+    <text x="680" y="206" text-anchor="end" fill="#aaa5b7">318 токенов</text>
+    <text x="24" y="238" fill="#7c6af7">▼</text>
+    <rect x="44" y="224" width="22" height="18" rx="2" fill="#7c6af7"/>
+    <text x="48" y="238" fill="#0f1117">x</text>
+    <text x="74" y="238" fill="#e1dfeb">tests</text>
+    <text x="680" y="238" text-anchor="end" fill="#aaa5b7">4,110 токенов</text>
+    <rect x="68" y="256" width="22" height="18" rx="2" fill="#7c6af7"/>
+    <text x="72" y="270" fill="#0f1117">x</text>
+    <text x="98" y="270" fill="#e1dfeb">test_auth.py</text>
+    <text x="680" y="270" text-anchor="end" fill="#aaa5b7">1,220 токенов</text>
   </g>
-  <text x="56" y="410" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">4 files selected · X-Ray off · Git impact ready</text>
-  <text x="692" y="104" fill="#e8e4f4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700">Budget</text>
-  <text x="692" y="136" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">OPENROUTER</text>
-  <rect x="692" y="148" width="332" height="44" rx="10" fill="#221f33" stroke="#7c6af7"/>
-  <text x="708" y="176" fill="#f4f1ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">anthropic/claude-sonnet</text>
-  <text x="692" y="226" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">SINGLE REQUEST</text>
-  <text x="692" y="262" fill="#b8e9c3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="32" font-weight="700">$0.0420</text>
-  <text x="692" y="300" fill="#6f6a82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">5-TURN CHAT</text>
-  <text x="692" y="336" fill="#e7d38a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="32" font-weight="700">$0.21</text>
-  <text x="692" y="378" fill="#c8c2da" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Context · 18,403 / 200,000</text>
-  <rect x="692" y="392" width="332" height="12" rx="6" fill="#2a2836"/>
-  <rect x="692" y="392" width="140" height="12" rx="6" fill="url(#bar)"/>
-  <text x="692" y="428" fill="#9b96ab" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">exact tiktoken · input price only</text>
-  <rect x="36" y="546" width="1008" height="40" rx="12" fill="#100f16"/>
-  <text x="52" y="571" fill="#b3a7ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Space select   d Git   Shift+D impact   x X-Ray   g graph   v preview   Enter copy</text>
+  <text x="24" y="560" fill="#b7b2c6" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">Доступно файлов: 6</text>
+  <rect x="716" y="36" width="356" height="560" rx="8" fill="none" stroke="#7c6af7" stroke-width="1.5"/>
+  <rect x="736" y="28" width="72" height="16" fill="#15161d"/>
+  <text x="742" y="40" fill="#7c6af7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">Бюджет</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="732" y="78" fill="#ccc4de" font-size="14" font-weight="700">Модель</text>
+    <text x="732" y="102" fill="#e1dfeb" font-size="15">Claude 3.7 Sonnet</text>
+    <text x="732" y="122" fill="#b9b4c8" font-size="13">anthropic/claude-3.7-sonnet</text>
+    <text x="732" y="158" fill="#ccc4de" font-size="14" font-weight="700">Выборка</text>
+    <text x="732" y="182" fill="#e1dfeb" font-size="15">Файлов: 4</text>
+    <text x="732" y="202" fill="#e1dfeb" font-size="15">≈ 8,275 токенов</text>
+    <text x="732" y="238" fill="#ccc4de" font-size="14" font-weight="700">Стоимость ввода</text>
+    <text x="732" y="272" fill="#8bdfad" font-size="28" font-weight="700">$0.0420</text>
+    <text x="732" y="304" fill="#b9b4c8" font-size="15">Диалог (5 ходов): ~$0.21</text>
+    <text x="732" y="332" fill="#b9b4c8" font-size="13">Скелет: выкл · клавиша x</text>
+    <text x="732" y="368" fill="#ccc4de" font-size="14" font-weight="700">Контекст</text>
+    <text x="732" y="392" fill="#e1dfeb" font-size="15">8,275 / 200,000</text>
+    <rect x="732" y="406" width="320" height="10" rx="2" fill="#2a2836"/>
+    <rect x="732" y="406" width="96" height="10" rx="2" fill="#7c6af7"/>
+    <text x="732" y="444" fill="#ccc4de" font-size="14" font-weight="700">Цены</text>
+    <text x="732" y="468" fill="#b9b4c8" font-size="13">OpenRouter</text>
+    <text x="732" y="520" fill="#b9b4c8" font-size="12">Оценка по содержимому файлов.</text>
+    <text x="732" y="538" fill="#b9b4c8" font-size="12">Дерево и оформление добавляют токены.</text>
+  </g>
+  <rect x="0" y="606" width="1080" height="34" fill="#292734"/>
+  <text x="12" y="628" fill="#d9d4ea" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">Space Выбор   d Git   Shift+D Git+   v Просмотр   x Скелет   g Граф   Shift+G Терминал   s Настройки   Enter Копия   q Выход</text>
 </svg>

@@ -754,6 +754,7 @@ class ThemePresetTests(unittest.TestCase):
         self.assertEqual(THEME_PRESETS["catppuccin"], "#cba6f7")
         self.assertEqual(THEME_PRESETS["nord"], "#88c0d0")
         self.assertEqual(THEME_PRESETS["mono"], "#e2e8f0")
+        self.assertEqual(DEFAULT_CONFIG.ui_layout, "classic")
         self.assertEqual(DEFAULT_CONFIG.theme_preset, "obsidian")
         self.assertEqual(DEFAULT_CONFIG.accent_color, "#7c6af7")
         for accent in ("#00f5d4", "#e2e8f0", "#cba6f7", "#88c0d0"):
@@ -785,6 +786,7 @@ class ThemePresetTests(unittest.TestCase):
             self.assertEqual(loaded.theme_preset, "obsidian")
             self.assertTrue(loaded.redact_secrets)
             self.assertEqual(loaded.prompt_template, "none")
+            self.assertEqual(loaded.ui_layout, "classic")
             custom = replace(loaded, theme_preset="custom", accent_color="#ff6600", prompt_template="bug_hunt",
                              system_prefix="Keep this instruction and more")
             ConfigStore(path).save(custom)
@@ -831,6 +833,34 @@ class ThemePresetTests(unittest.TestCase):
             }), encoding="utf-8")
             with self.assertRaises(ConfigError):
                 ConfigStore(path).load()
+
+    def test_ui_layout_loads_validates_and_switches(self) -> None:
+        self.assertEqual(DEFAULT_CONFIG.ui_layout, "classic")
+        with _workspace_temp() as tmp:
+            path = Path(tmp) / "config.json"
+            path.write_text(json.dumps({
+                "selected_model": "openai/gpt-4o-mini",
+                "include_tree": "ask",
+                "output_format": "xml",
+                "respect_gitignore": True,
+                "custom_ignore": "",
+                "price_warning_usd": 0.2,
+            }), encoding="utf-8")
+            store = ConfigStore(path)
+            loaded = store.load()
+            self.assertEqual(loaded.ui_layout, "classic")
+            store.save(replace(loaded, ui_layout="cards"))
+            self.assertEqual(store.load().ui_layout, "cards")
+            store.save(replace(store.load(), ui_layout="classic"))
+            switched = store.load()
+            self.assertEqual(switched.ui_layout, "classic")
+            self.assertEqual(switched.selected_model, "openai/gpt-4o-mini")
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            for bad in ("grid", False, 1):
+                raw["ui_layout"] = bad
+                path.write_text(json.dumps(raw), encoding="utf-8")
+                with self.assertRaises(ConfigError):
+                    store.load()
 
     def test_browser_appearance_follows_the_saved_accent(self) -> None:
         config = replace(DEFAULT_CONFIG, theme_preset="cyberpunk", accent_color="#00f5d4")
@@ -1314,6 +1344,50 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(any(note.message.startswith("Скопировано") for note in app._notifications))
                 self.assertTrue(any("xclip" in note.message for note in app._notifications))
                 await pilot.press("q")
+
+
+class LayoutSwitchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_settings_switch_applies_immediately_and_persists(self) -> None:
+        home = tempfile.TemporaryDirectory()
+        previous = os.environ.get("HOME")
+        os.environ["HOME"] = home.name
+        stale = patch.object(PricingService, "is_stale", lambda self, snapshot: False)
+        stale.start()
+        try:
+            root = Path(home.name) / "project"
+            root.mkdir()
+            (root / "main.py").write_text("value = 1\n", encoding="utf-8")
+            store = ConfigStore(Path(home.name) / "layout.json")
+            app = CtxPackApp(root, store, DEFAULT_CONFIG, False)
+            async with app.run_test(size=(100, 32)) as pilot:
+                for _ in range(80):
+                    if app.scan_result is not None or app._scan_error:
+                        break
+                    await pilot.pause(0.05)
+                self.assertFalse(app.has_class("cards"))
+                await pilot.press("s")
+                for _ in range(40):
+                    if isinstance(app.screen, SettingsModal):
+                        break
+                    await pilot.pause(0.05)
+                self.assertIsInstance(app.screen, SettingsModal)
+                app.screen.query_one("#ui-layout").value = "cards"
+                await pilot.pause()
+                self.assertTrue(app.has_class("cards"))
+                self.assertEqual(store.load().ui_layout, "cards")
+                app.screen.query_one("#ui-layout").value = "classic"
+                await pilot.pause()
+                self.assertFalse(app.has_class("cards"))
+                self.assertEqual(store.load().ui_layout, "classic")
+                await pilot.press("escape")
+                await pilot.press("q")
+        finally:
+            stale.stop()
+            if previous is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = previous
+            home.cleanup()
 
 
 class CliEncodingTests(unittest.TestCase):

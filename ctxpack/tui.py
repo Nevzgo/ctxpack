@@ -31,7 +31,8 @@ from textual.widgets.tree import TreeNode
 from .config import (
     CUSTOM_TEMPLATE, CUSTOM_THEME, DEFAULT_CONFIG, PROMPT_TEMPLATES, THEME_PRESETS, AppConfig, ConfigError,
     ConfigStore, PresetStore, appearance_dict, choose_contrast_text, normalize_hex_color, parse_border_style,
-    parse_prompt_template, parse_theme_preset, parse_transition_ms, parse_tree_width, theme_variables_for,
+    parse_prompt_template, parse_theme_preset, parse_transition_ms, parse_tree_width, parse_ui_layout,
+    theme_variables_for,
 )
 from .graph import (
     DependencyGraphData, GraphError, GraphNode, GraphServer, GraphState, build_dependency_graph,
@@ -162,6 +163,9 @@ class SettingsModal(ModalScreen[AppConfig | None]):
                 ("Двойные (double)", "double"),
                 ("ASCII (ascii)", "ascii"),
             ], value=self._config.border_style, allow_blank=False, id="border-style")
+            yield Static("Макет интерфейса")
+            yield Select([("Классический", "classic"), ("Карточки", "cards")],
+                         value=self._config.ui_layout, allow_blank=False, id="ui-layout")
             yield Static("Цветовая тема")
             yield Select(_THEME_OPTIONS, value=self._config.theme_preset, allow_blank=False, id="theme-preset")
             yield Static("Акцентный цвет (HEX)")
@@ -206,6 +210,23 @@ class SettingsModal(ModalScreen[AppConfig | None]):
                 self.query_one("#system-prefix", Input).value = PROMPT_TEMPLATES[str(event.value)]
             finally:
                 self._syncing = False
+        elif event.select.id == "ui-layout":
+            try:
+                layout = parse_ui_layout(event.value)
+            except ConfigError as exc:
+                self.query_one("#settings-error", Static).update(str(exc))
+                return
+            if layout == self._config.ui_layout:
+                return
+            config = replace(self._config, ui_layout=cast(Literal["classic", "cards"], layout))
+            try:
+                self._store.save(config)
+            except ConfigError as exc:
+                self.query_one("#settings-error", Static).update(str(exc))
+                return
+            self._config = config
+            self.query_one("#settings-error", Static).update("")
+            self._on_reset(config)
         elif event.select.id == "theme-preset":
             self._theme_value = event.value
             if event.value in THEME_PRESETS:
@@ -265,6 +286,7 @@ class SettingsModal(ModalScreen[AppConfig | None]):
             transition_ms = parse_transition_ms(self.query_one("#transition-ms", Input).value)
             theme_preset = parse_theme_preset(self.query_one("#theme-preset", Select).value)
             prompt_template = parse_prompt_template(self.query_one("#prompt-template", Select).value)
+            ui_layout = parse_ui_layout(self.query_one("#ui-layout", Select).value)
         except ConfigError as exc:
             error.update(str(exc))
             return
@@ -285,6 +307,7 @@ class SettingsModal(ModalScreen[AppConfig | None]):
             theme_preset=theme_preset,
             redact_secrets=self.query_one("#redact-secrets", Checkbox).value,
             prompt_template=prompt_template,
+            ui_layout=cast(Literal["classic", "cards"], ui_layout),
         )
         try:
             self._store.save(config)
@@ -315,6 +338,7 @@ class SettingsModal(ModalScreen[AppConfig | None]):
             self.query_one("#graph-theme", Select).value = defaults.graph_theme
             self.query_one("#tree-width", Input).value = str(defaults.tree_width_percent)
             self.query_one("#border-style", Select).value = defaults.border_style
+            self.query_one("#ui-layout", Select).value = defaults.ui_layout
             self.query_one("#theme-preset", Select).value = defaults.theme_preset
             self.query_one("#accent-color", Input).value = defaults.accent_color
             self.query_one("#auto-invert", Checkbox).value = defaults.auto_invert_text
@@ -360,7 +384,7 @@ class HelpModal(ModalScreen[None]):
             yield Static("В браузере есть два режима: граф зависимостей и дерево папок. "
                          "Наведение подсвечивает соседние файлы, перетаскивание оставляет физику пружин. "
                          "Shift+G показывает тот же граф зависимостей в терминале. "
-                         "Настройки s меняют ширину панелей, рамки, цветовую тему, акцентный цвет, контраст текста и анимации сразу. "
+                         "Настройки s меняют ширину панелей, рамки, макет (классический или карточки), цветовую тему, акцентный цвет, контраст текста и анимации сразу. "
                          "Enter и v собирают один и тот же промпт. Если включена проверка секретов, перед копированием "
                          "или просмотром можно скрыть найденные значения. "
                          "Каталоги *.egg-info, .eggs, .pytest_cache, .mypy_cache, .ruff_cache и файл "
@@ -813,6 +837,21 @@ class CtxPackApp(App[None]):
         border: $ctx-border $ctx-accent;
     }
     #context-bar.overflow Bar > .bar--bar { color: #ff958e; }
+    .cards #panels { padding: 1 1 0 1; }
+    .cards #project, .cards #budget {
+        background: $ctx-dialog;
+        padding: 1 1 0 1;
+        margin: 0 0 1 0;
+        border: $ctx-border $ctx-accent;
+    }
+    .cards #project { margin-right: 1; }
+    .cards #current-model {
+        border: round $ctx-accent;
+        background: $ctx-panel;
+        padding: 0 1;
+        margin: 0 0 1 0;
+        height: auto;
+    }
     .narrow #panels { layout: vertical; }
     .narrow #project, .narrow #budget { width: 100%; height: 1fr; }
     ModalScreen { align: center middle; background: #090911 75%; }
@@ -878,6 +917,7 @@ class CtxPackApp(App[None]):
 
     def apply_appearance(self) -> None:
         """Apply the saved appearance immediately to mounted widgets and the open graph."""
+        self.set_class(self.config.ui_layout == "cards", "cards")
         if self.is_mounted:
             self.refresh_css(animate=bool(self.config.animations_enabled and self.config.transition_ms))
             for path, node in list(self._path_nodes.items()):
