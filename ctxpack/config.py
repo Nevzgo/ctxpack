@@ -113,10 +113,10 @@ BORDER_STYLES: Final[frozenset[str]] = frozenset({"round", "heavy", "double", "a
 DARK_TEXT: Final[str] = "#0f1117"
 LIGHT_TEXT: Final[str] = "#ffffff"
 _HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
-_TREE_WIDTH_ERROR = "Ширина дерева должна быть от 35 до 80%."
-_BORDER_ERROR = "Выберите допустимый стиль рамок."
-_COLOR_ERROR = "Цвет должен иметь формат #RRGGBB."
-_TRANSITION_ERROR = "Длительность перехода должна быть целым неотрицательным числом."
+_TREE_WIDTH_ERROR = "Tree width must be between 35% and 80%."
+_BORDER_ERROR = "Choose a supported border style."
+_COLOR_ERROR = "Color must be in #RRGGBB format."
+_TRANSITION_ERROR = "Transition duration must be a non-negative integer."
 _MIN_TREE_WIDTH = 35
 _MAX_TREE_WIDTH = 80
 _MAX_TRANSITION_MS = 5000
@@ -163,19 +163,19 @@ def surfaces_for(theme_preset: str) -> dict[str, str]:
 
 def parse_theme_preset(value: object) -> str:
     if not isinstance(value, str) or value not in _THEME_IDS:
-        raise ConfigError("Выберите допустимую цветовую тему.")
+        raise ConfigError("Choose a supported color theme.")
     return value
 
 
 def parse_ui_layout(value: object) -> str:
     if not isinstance(value, str) or value not in UI_LAYOUTS:
-        raise ConfigError("Выберите допустимый макет интерфейса.")
+        raise ConfigError("Choose a supported layout.")
     return value
 
 
 def parse_prompt_template(value: object) -> str:
     if not isinstance(value, str) or value not in _TEMPLATE_IDS:
-        raise ConfigError("Выберите допустимый шаблон роли.")
+        raise ConfigError("Choose a supported prompt role.")
     return value
 
 
@@ -257,6 +257,8 @@ def theme_variables_for(config: AppConfig) -> dict[str, str]:
         "ctx-border": config.border_style,
         "ctx-tree-width": f"{config.tree_width_percent}%",
         "ctx-budget-width": f"{100 - config.tree_width_percent}%",
+        "ctx-tree-fr": f"{config.tree_width_percent}fr",
+        "ctx-budget-fr": f"{100 - config.tree_width_percent}fr",
         "ctx-transition": f"{effective_transition_ms(config)}ms",
         "ctx-bg": surfaces["bg"],
         "ctx-text": surfaces["text"],
@@ -269,7 +271,7 @@ def theme_variables_for(config: AppConfig) -> dict[str, str]:
 
 def _validate(data: object) -> AppConfig:
     if not isinstance(data, dict):
-        raise ConfigError("Настройки должны быть объектом JSON.")
+        raise ConfigError("Settings must be a JSON object.")
     values = asdict(DEFAULT_CONFIG) | data
     model = values["selected_model"]
     tree = values["include_tree"]
@@ -278,15 +280,15 @@ def _validate(data: object) -> AppConfig:
     gitignore = values["respect_gitignore"]
     price = values["price_warning_usd"]
     if not isinstance(model, str) or not model.strip():
-        raise ConfigError("Укажите непустой идентификатор модели.")
+        raise ConfigError("Enter a non-empty model id.")
     if tree not in ("ask", "always", "never"):
-        raise ConfigError("Недопустимый режим добавления дерева.")
+        raise ConfigError("Invalid file-tree mode.")
     if fmt not in ("xml", "markdown"):
-        raise ConfigError("Формат промпта должен быть XML или Markdown.")
+        raise ConfigError("Prompt format must be XML or Markdown.")
     if not isinstance(gitignore, bool):
-        raise ConfigError("Параметр respect_gitignore должен быть логическим.")
+        raise ConfigError("respect_gitignore must be a boolean.")
     if not isinstance(ignore, str):
-        raise ConfigError("Пользовательские исключения должны быть строкой.")
+        raise ConfigError("Custom ignore patterns must be a string.")
     try:
         if isinstance(price, bool) or not isinstance(price, (int, float)):
             raise ValueError
@@ -294,7 +296,7 @@ def _validate(data: object) -> AppConfig:
         if not math.isfinite(threshold) or threshold <= 0:
             raise ValueError
     except (ValueError, OverflowError) as exc:
-        raise ConfigError("Порог стоимости должен быть положительным конечным числом.") from exc
+        raise ConfigError("Cost threshold must be a positive finite number.") from exc
     prefix = values.get("system_prefix", "")
     if not isinstance(prefix, str):
         prefix = ""
@@ -311,14 +313,14 @@ def _validate(data: object) -> AppConfig:
     border = parse_border_style(values.get("border_style", DEFAULT_CONFIG.border_style))
     accent = normalize_hex_color(values.get("accent_color", DEFAULT_CONFIG.accent_color))
     invert = parse_strict_bool(values.get("auto_invert_text", DEFAULT_CONFIG.auto_invert_text),
-                                "Параметр auto_invert_text должен быть логическим.")
+                                "auto_invert_text must be a boolean.")
     animations = parse_strict_bool(values.get("animations_enabled", DEFAULT_CONFIG.animations_enabled),
-                                    "Параметр animations_enabled должен быть логическим.")
+                                    "animations_enabled must be a boolean.")
     transition = parse_transition_ms(values.get("transition_ms", DEFAULT_CONFIG.transition_ms))
     preset = parse_theme_preset(values.get("theme_preset", DEFAULT_CONFIG.theme_preset))
     redact = parse_strict_bool(
         values.get("redact_secrets", DEFAULT_CONFIG.redact_secrets),
-        "Параметр redact_secrets должен быть логическим.",
+        "redact_secrets must be a boolean.",
     )
     template = parse_prompt_template(values.get("prompt_template", DEFAULT_CONFIG.prompt_template))
     layout = parse_ui_layout(values.get("ui_layout", DEFAULT_CONFIG.ui_layout))
@@ -338,7 +340,7 @@ class ConfigStore:
         except FileNotFoundError:
             return False
         except OSError as exc:
-            raise ConfigError(f"Не удалось проверить настройки {self.path}: {exc}") from exc
+            raise ConfigError(f"Could not check settings {self.path}: {exc}") from exc
         return True
 
     def load(self) -> AppConfig:
@@ -348,7 +350,7 @@ class ConfigStore:
         except FileNotFoundError:
             return self.reset()
         except (OSError, ValueError, ConfigError, RecursionError) as exc:
-            raise ConfigError(f"Не удалось прочитать настройки {self.path}: {exc}") from exc
+            raise ConfigError(f"Could not read settings {self.path}: {exc}") from exc
 
     def save(self, config: AppConfig) -> None:
         validated = _validate(asdict(config))
@@ -369,7 +371,7 @@ class ConfigStore:
                 if temporary is not None:
                     temporary.unlink(missing_ok=True)
         except (OSError, UnicodeError) as exc:
-            raise ConfigError(f"Не удалось сохранить настройки {self.path}: {exc}") from exc
+            raise ConfigError(f"Could not save settings {self.path}: {exc}") from exc
 
     def reset(self) -> AppConfig:
         self.save(DEFAULT_CONFIG)
@@ -412,9 +414,9 @@ def _parse_presets(data: object) -> dict[str, tuple[str, ...]]:
     elif isinstance(data, dict):
         payload = data
     else:
-        raise ConfigError("Пресеты должны быть объектом JSON.")
+        raise ConfigError("Presets must be a JSON object.")
     if len(payload) > _MAX_PRESETS:
-        raise ConfigError("Слишком много пресетов.")
+        raise ConfigError("Too many presets.")
     presets: dict[str, tuple[str, ...]] = {}
     for name, paths in payload.items():
         cleaned = _clean_preset_name(name)
@@ -469,17 +471,17 @@ class PresetStore:
         except FileNotFoundError:
             return {}, None
         except (OSError, ValueError, ConfigError, RecursionError, MemoryError) as exc:
-            return {}, f"Не удалось прочитать пресеты {source}: {exc}"
+            return {}, f"Could not read presets {source}: {exc}"
 
     def save(self, presets: dict[str, tuple[str, ...]]) -> None:
         if len(presets) > _MAX_PRESETS:
-            raise ConfigError("Слишком много пресетов.")
+            raise ConfigError("Too many presets.")
         cleaned: dict[str, tuple[str, ...]] = {}
         for name, paths in presets.items():
             preset_name = _clean_preset_name(name)
             preset_paths = _clean_preset_paths(list(paths))
             if preset_name is None or preset_paths is None:
-                raise ConfigError(f"Некорректный пресет: {name!r}")
+                raise ConfigError(f"Invalid preset: {name!r}")
             cleaned[preset_name] = preset_paths
         text = json.dumps({"version": 1, "presets": cleaned}, ensure_ascii=False, indent=2) + "\n"
         try:
@@ -489,5 +491,5 @@ class PresetStore:
             try:
                 _atomic_write(self.fallback_path, text)
             except OSError as exc:
-                raise ConfigError(f"Не удалось сохранить пресеты: {exc}") from exc
+                raise ConfigError(f"Could not save presets: {exc}") from exc
             self.path = self.fallback_path

@@ -296,8 +296,8 @@ def apply_redactions(text: str, findings: Iterable[SecretFinding]) -> str:
 
 
 def format_finding(finding: SecretFinding) -> str:
-    """Russian confirmation row. The preview is already masked."""
+    """Confirmation row. The preview is already masked."""
     return (
-        f"{finding.relative_path} : строка {finding.line_number} — "
+        f"{finding.relative_path} : line {finding.line_number} — "
         f"{finding.rule_name} — {finding.masked_preview}"
     )

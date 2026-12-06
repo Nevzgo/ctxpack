@@ -15,6 +15,8 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from rich.style import Style
+
 from ctxpack.config import (
     DEFAULT_CONFIG, PROMPT_TEMPLATES, THEME_PRESETS, ConfigError, ConfigStore, PresetStore,
     appearance_dict, choose_contrast_text, theme_variables_for,
@@ -77,9 +79,9 @@ class MoneyTests(unittest.TestCase):
         self.assertEqual(format_usd(float("nan")), "—")
 
     def test_five_turn_dialog_rounds_the_repeated_context(self) -> None:
-        self.assertEqual(format_dialog_cost(0.0753), "Диалог (5 ходов): ~$0.38")
-        self.assertEqual(format_dialog_cost(0.0004), "Диалог (5 ходов): ~$0.0020")
-        self.assertEqual(format_dialog_cost(12.5), "Диалог (5 ходов): ~$62.50")
+        self.assertEqual(format_dialog_cost(0.0753), "Chat (5 turns): ~$0.38")
+        self.assertEqual(format_dialog_cost(0.0004), "Chat (5 turns): ~$0.0020")
+        self.assertEqual(format_dialog_cost(12.5), "Chat (5 turns): ~$62.50")
 
     def test_context_percent_stays_finite(self) -> None:
         self.assertEqual(context_percent(0, 100), 0.0)
@@ -393,13 +395,13 @@ class ScannerEdgeTests(unittest.TestCase):
         self.assertNotIn("keep.py", status.paths)
         self.assertNotIn("ignored.py", status.paths)
         self.assertFalse(not_repo.available)
-        self.assertIn("репозитор", not_repo.detail)
+        self.assertIn("not a Git repository", not_repo.detail)
 
     def test_missing_git_binary(self) -> None:
         with patch("ctxpack.scanner.subprocess.run", side_effect=FileNotFoundError):
             status = git_changed_files(Path("."))
         self.assertFalse(status.available)
-        self.assertIn("не найдена", status.detail)
+        self.assertIn("not found", status.detail)
 
 
 class PricingResilienceTests(unittest.TestCase):
@@ -525,7 +527,7 @@ class InterfaceTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("x", {binding.key for binding in _ProjectScreen.BINDINGS})
             self.assertIn("p", {binding.key for binding in _ProjectScreen.BINDINGS})
             dialog = _widget_text(app.query_one("#dialog-cost"))
-            self.assertIn("Диалог (5 ходов)", dialog)
+            self.assertIn("Chat (5 turns)", dialog)
             full_big = app.scan_result.files["big.py"].base_tokens if app.scan_result else 0
 
             app._set_selection(["alpha.py", "sub/beta.py"])
@@ -567,8 +569,8 @@ class InterfaceTests(unittest.IsolatedAsyncioTestCase):
             assert app._transformed_base is not None
             self.assertLess(app._transformed_base["big.py"], before)
             self.assertLess(app._transformed_base["big.py"], full_big)
-            self.assertIn("Скелет: вкл", _widget_text(app.query_one("#skeleton-status")))
-            self.assertIn("Диалог (5 ходов): ~$", _widget_text(app.query_one("#dialog-cost")))
+            self.assertIn("Skeleton: on", _widget_text(app.query_one("#skeleton-status")))
+            self.assertIn("Chat (5 turns): ~$", _widget_text(app.query_one("#dialog-cost")))
 
             app._set_selection(["alpha.py", "big.py"])
             await pilot.press("p")
@@ -591,9 +593,9 @@ class InterfaceTests(unittest.IsolatedAsyncioTestCase):
             await pilot.press("question_mark")
             await pilot.pause()
             help_text = " ".join(_widget_text(widget) for widget in app.screen.query("Static"))
-            self.assertIn("Скелет кода", help_text)
-            self.assertIn("Пресеты выборки", help_text)
-            self.assertIn("изменённые файлы Git", help_text)
+            self.assertIn("X-Ray skeleton", help_text)
+            self.assertIn("Selection presets", help_text)
+            self.assertIn("Git-changed files", help_text)
             await pilot.press("escape")
 
             assert app.scan_result is not None
@@ -735,7 +737,7 @@ class SmartGitImpactTests(unittest.TestCase):
         self.assertTrue(nested_status.available)
         self.assertEqual(set(nested_status.paths), {"файл.py", "new file.py"})
         self.assertFalse(missing.available)
-        self.assertIn("репозитор", missing.detail)
+        self.assertIn("not a Git repository", missing.detail)
         self.assertEqual(parse_git_porcelain_z("C  copy.py\0old.py\0".encode()), ("copy.py",))
 
     def test_lowercase_binding_is_not_the_impact_action(self) -> None:
@@ -976,7 +978,7 @@ class SecretDetectionTests(unittest.TestCase):
         self.assertIn('PASSWORD="', redacted)
         numbered = find_secrets("src/config.py", "\n\nAPI_KEY = \"real_api_key_value\"\n")
         self.assertEqual(numbered[0].line_number, 3)
-        self.assertIn("src/config.py : строка 3 — Sensitive assignment — ", __import__("ctxpack.secrets", fromlist=["format_finding"]).format_finding(numbered[0]))
+        self.assertIn("src/config.py : line 3 — Sensitive assignment — ", __import__("ctxpack.secrets", fromlist=["format_finding"]).format_finding(numbered[0]))
         authentic = "sk-proj-" + "abcexampleXXXXXXXXXXXXXXXX"
         token_findings = find_secrets("a.py", authentic)
         self.assertEqual(len(token_findings), 1)
@@ -1210,7 +1212,7 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                     await pilot.pause(0.05)
                 self.assertEqual(app.selected_paths, {"main.py", "auth.py", "database.py", "config.py"})
                 self.assertNotIn("utils.py", app.selected_paths)
-                self.assertTrue(any("связанные зависимости" in note.message for note in app._notifications))
+                self.assertTrue(any("related dependencies" in note.message for note in app._notifications))
 
                 app._set_selection(["config.py"])
                 before = (root / "config.py").read_bytes()
@@ -1219,10 +1221,10 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                 modal_text = " ".join(_widget_text(widget) for widget in app.screen.query("Static"))
                 _fail_if_present(self, _OPENAI, modal_text)
                 self.assertIn("OpenAI API Key", modal_text)
-                self.assertIn("строка 1", modal_text)
+                self.assertIn("line 1", modal_text)
                 app.screen.query_one("#secret-redact").press()
                 for _ in range(100):
-                    if copied and any(note.message.startswith("Скопировано") for note in app._notifications):
+                    if copied and any(note.message.startswith("Copied") for note in app._notifications):
                         break
                     await pilot.pause(0.05)
                 self.assertEqual(len(copied), 1)
@@ -1230,7 +1232,7 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn(REDACTION_MARKER, copied[0])
                 self.assertIn("<tree>", copied[0])
                 self.assertEqual((root / "config.py").read_bytes(), before)
-                self.assertTrue(any(note.message.startswith("Скопировано") for note in app._notifications))
+                self.assertTrue(any(note.message.startswith("Copied") for note in app._notifications))
 
                 copied.clear()
                 await pilot.press("v")
@@ -1239,7 +1241,7 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                 await self._wait_screen(app, pilot, PromptPreviewModal)
                 preview = app.screen.query_one("#preview-text").text
                 _require_present(self, _OPENAI, preview)
-                self.assertIn("Токенов в итоговом промпте", _widget_text(app.screen.query_one("#preview-stats")))
+                self.assertIn("Tokens in the final prompt", _widget_text(app.screen.query_one("#preview-stats")))
                 self.assertIn("$", _widget_text(app.screen.query_one("#preview-stats")))
                 app.screen.query_one("#copy-preview").press()
                 await pilot.pause()
@@ -1304,7 +1306,7 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                 await pilot.press("question_mark")
                 await self._wait_screen(app, pilot, HelpModal)
                 help_text = " ".join(_widget_text(widget) for widget in app.screen.query("Static"))
-                for phrase in ("Предпросмотр", "Shift+D", "изменённые файлы Git", "Скелет кода", "Пресеты выборки"):
+                for phrase in ("Preview", "Shift+D", "Git-changed files", "X-Ray skeleton", "Selection presets"):
                     self.assertIn(phrase, help_text)
                 await pilot.press("escape")
                 await pilot.press("q")
@@ -1326,7 +1328,7 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                 await pilot.press("escape")
                 await pilot.press("shift+d")
                 for _ in range(80):
-                    if any("репозитор" in note.message for note in app._notifications):
+                    if any("not a Git repository" in note.message for note in app._notifications):
                         break
                     await pilot.pause(0.05)
                 self.assertEqual(app.selected_paths, {"config.py"})
@@ -1341,7 +1343,7 @@ class FeatureInterfaceTests(unittest.IsolatedAsyncioTestCase):
                     if any(note.severity == "error" for note in app._notifications):
                         break
                     await pilot.pause(0.05)
-                self.assertFalse(any(note.message.startswith("Скопировано") for note in app._notifications))
+                self.assertFalse(any(note.message.startswith("Copied") for note in app._notifications))
                 self.assertTrue(any("xclip" in note.message for note in app._notifications))
                 await pilot.press("q")
 
@@ -1375,10 +1377,26 @@ class LayoutSwitchTests(unittest.IsolatedAsyncioTestCase):
                 await pilot.pause()
                 self.assertTrue(app.has_class("cards"))
                 self.assertEqual(store.load().ui_layout, "cards")
+                panels = app.query_one("#panels")
+                self.assertEqual(panels.styles.grid_gutter_horizontal, 1)
+                self.assertEqual(panels.styles.grid_gutter_vertical, 2)
+                self.assertEqual(app.query_one("#project").styles.padding.left, 2)
+                self.assertTrue(app.query_one("#token-heading").display)
+                self.assertEqual(_widget_text(app.query_one("#cost-label")), "INPUT COST")
+                self.assertEqual(_widget_text(app.query_one("#dialog-label")), "CHAT (5 TURNS)")
+                self.assertNotIn("tokens", _widget_text(app.query_one("#dialog-cost")))
+                rendered = app.query_one("#files").render_label(app._path_nodes[""], Style(), Style()).plain
+                self.assertNotIn("tokens", rendered)
+                self.assertRegex(rendered, r"\d")
                 app.screen.query_one("#ui-layout").value = "classic"
                 await pilot.pause()
                 self.assertFalse(app.has_class("cards"))
                 self.assertEqual(store.load().ui_layout, "classic")
+                self.assertFalse(app.query_one("#token-heading").display)
+                self.assertEqual(_widget_text(app.query_one("#cost-label")), "Input cost")
+                self.assertIn("Chat (5 turns)", _widget_text(app.query_one("#dialog-cost")))
+                classic = app.query_one("#files").render_label(app._path_nodes[""], Style(), Style()).plain
+                self.assertIn("tokens", classic)
                 await pilot.press("escape")
                 await pilot.press("q")
         finally:
@@ -1403,6 +1421,6 @@ class CliEncodingTests(unittest.TestCase):
             stdout.flush()
             text = stdout.buffer.getvalue().decode("utf-8")
         self.assertEqual(code, 0)
-        self.assertIn("Использование", text)
+        self.assertIn("usage:", text)
         self.assertIn("ctxpack", text)
 

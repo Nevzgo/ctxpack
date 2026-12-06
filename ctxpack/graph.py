@@ -124,7 +124,7 @@ def _import_candidates(root: Path, record: FileRecord, change_time: int) -> tupl
     try:
         tree = ast.parse(source.removeprefix("\ufeff"), filename=record.relative_path)
     except (SyntaxError, ValueError, RecursionError) as exc:
-        _LOG.warning("Не удалось разобрать импорты %s: %s", record.relative_path, exc)
+        _LOG.warning("Could not parse imports in %s: %s", record.relative_path, exc)
         return ()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -143,7 +143,7 @@ def _import_candidates(root: Path, record: FileRecord, change_time: int) -> tupl
 
 def build_dependency_graph(scan: ScanResult, model: ModelInfo) -> DependencyGraphData:
     if scan.encoding_name != encoding_for_model(model):
-        raise GraphError("Кодировка сканирования не соответствует модели графа.")
+        raise GraphError("The scan encoding does not match the graph model.")
     nodes: list[GraphNode] = []
     edges: set[tuple[str, str]] = set()
     for path, record in sorted(scan.files.items()):
@@ -153,11 +153,11 @@ def build_dependency_graph(scan: ScanResult, model: ModelInfo) -> DependencyGrap
         try:
             info = record.absolute_path.lstat()
             if (info.st_size, info.st_mtime_ns) != (record.size_bytes, record.mtime_ns):
-                raise ScanError("Файл изменился после сканирования. Обновите список файлов.")
+                raise ScanError("File changed after the scan. Refresh the file list.")
             groups = _import_candidates(scan.root, record, info.st_ctime_ns)
         except (OSError, ScanError, RecursionError, MemoryError) as exc:
             # One unreadable or raced file must not discard the rest of the graph.
-            _LOG.warning("Пропущены зависимости %s: %s", path, exc)
+            _LOG.warning("Skipped dependencies for %s: %s", path, exc)
             continue
         for group in groups:
             target = next((candidate for candidate in group if candidate in scan.files), None)
@@ -247,7 +247,7 @@ def build_folder_graph_from_files(files: Sequence[tuple[str, int]], root_label: 
 
 def build_folder_graph(scan: ScanResult, model: ModelInfo, root_label: str = ".") -> FolderGraphData:
     if scan.encoding_name != encoding_for_model(model):
-        raise GraphError("Кодировка сканирования не соответствует модели графа.")
+        raise GraphError("The scan encoding does not match the graph model.")
     files = tuple((path, estimate_file_tokens(record, model)) for path, record in sorted(scan.files.items()))
     return build_folder_graph_from_files(files, root_label)
 
@@ -255,7 +255,7 @@ def build_folder_graph(scan: ScanResult, model: ModelInfo, root_label: str = "."
 def render_ascii_dependency_graph(graph: DependencyGraphData) -> str:
     """Deterministic adjacency rendering. Edges point from importer to imported file."""
     if not graph.nodes:
-        return "Нет файлов для построения графа зависимостей."
+        return "No files to build a dependency graph."
     outgoing: dict[str, list[str]] = {node.path: [] for node in graph.nodes}
     seen: set[tuple[str, str]] = set()
     for edge in graph.edges:
@@ -267,16 +267,16 @@ def render_ascii_dependency_graph(graph: DependencyGraphData) -> str:
     for targets in outgoing.values():
         targets.sort()
     paths = sorted(outgoing)
-    lines = ["┌─ Граф зависимостей"]
+    lines = ["┌─ Dependency graph"]
     if len(paths) > 15:
-        lines.append(f"│  Файлов: {len(paths)} · рёбер: {len(seen)}")
+        lines.append(f"│  Files: {len(paths)} · edges: {len(seen)}")
     for index, path in enumerate(paths):
         last = index == len(paths) - 1
         lines.append(f"{'└─' if last else '├─'} {path}")
         prefix = "   " if last else "│  "
         dependencies = outgoing[path]
         if not dependencies:
-            lines.append(f"{prefix}└──▶ нет локальных зависимостей")
+            lines.append(f"{prefix}└──▶ no local dependencies")
         else:
             for dep_index, dependency in enumerate(dependencies):
                 arm = "└──▶" if dep_index == len(dependencies) - 1 else "├──▶"
@@ -375,8 +375,8 @@ def _graph_selector(path: object) -> str | None:
 
 
 _PAGE = r"""<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CtxPack · Граф зависимостей</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CtxPack · Project graph</title>
 <style>
 :root {color-scheme:dark; font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#eae8f2;background:#15141a;
   --accent:#7c6af7; --accent-text:#ffffff; --transition-duration:250ms; --surface:#15141a; --surface-panel:#17161c}
@@ -411,20 +411,20 @@ body.matrix section+section {border-top-color:#145c38}
 body.matrix #cost {color:#8dffb0}
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
-</head><body class="__THEME__"><header><strong>CtxPack</strong><h1>Граф проекта</h1>
-<nav class="modes" role="tablist" aria-label="Режим графа">
-<button type="button" class="mode active" id="mode-imports" role="tab" aria-selected="true">Граф зависимостей</button>
-<button type="button" class="mode" id="mode-folders" role="tab" aria-selected="false">Дерево папок</button>
+</head><body class="__THEME__"><header><strong>CtxPack</strong><h1>Project graph</h1>
+<nav class="modes" role="tablist" aria-label="Graph mode">
+<button type="button" class="mode active" id="mode-imports" role="tab" aria-selected="true">Import Network</button>
+<button type="button" class="mode" id="mode-folders" role="tab" aria-selected="false">Folder Hierarchy</button>
 </nav></header>
-<p id="error" role="alert"></p><main><div id="canvas" aria-label="Интерактивный граф файлов"></div>
-<aside><section><h2>Выборка</h2><p id="model" class="hint"></p>
-<dl><dt>Файлов</dt><dd id="count">—</dd><dt>Токенов ≈</dt><dd id="tokens">—</dd>
-<dt>Стоимость ввода ≈</dt><dd id="cost">—</dd><dt>Контекст</dt><dd id="context">—</dd></dl></section>
-<section><h2>Файл</h2><p id="file">Нажмите на узел графа.</p><p id="details" class="hint"></p>
-<button id="deps" disabled>Выбрать файл и все зависимости 1-го уровня</button></section>
-<section class="hint">Щелчок по файлу меняет выбор. Щелчок по папке выбирает или снимает все вложенные файлы.
-Наведите курсор, чтобы подсветить соседние узлы. Стрелка ведёт от файла к его зависимости.
-Перетаскивайте узлы: связанные файлы остаются на пружинах.</section></aside></main>
+<p id="error" role="alert"></p><main><div id="canvas" aria-label="Interactive file graph"></div>
+<aside><section><h2>Selection</h2><p id="model" class="hint"></p>
+<dl><dt>Files</dt><dd id="count">—</dd><dt>Tokens ≈</dt><dd id="tokens">—</dd>
+<dt>Input cost ≈</dt><dd id="cost">—</dd><dt>Context</dt><dd id="context">—</dd></dl></section>
+<section><h2>File</h2><p id="file">Click a node.</p><p id="details" class="hint"></p>
+<button id="deps" disabled>Select file &amp; 1st-degree dependencies</button></section>
+<section class="hint">Click a file to toggle it. Click a folder to select or clear every nested file.
+Hover to highlight neighboring nodes. An arrow points from a file to its dependency.
+Drag nodes: connected files stay on springs.</section></aside></main>
 <script>
 "use strict";
 const IMPORTS_PHYSICS = __PHYSICS__;
@@ -435,7 +435,7 @@ const DIM = 0.15;
 const themeNormal = "__NODE_NORMAL__";
 const themeChosen = "__NODE_CHOSEN__";
 const el = id => document.getElementById(id);
-const fmt = n => n.toLocaleString("ru-RU");
+const fmt = n => n.toLocaleString("en-US");
 function money(n) {
   if (!Number.isFinite(n) || n < 0) return "—";
   if (n === 0) return "$0.00";
@@ -487,7 +487,7 @@ let edgeRecords = [], filePaths = [];
 let queue = Promise.resolve();
 function enqueue(job) {
   queue = queue.then(job).then(() => { el("error").textContent = ""; })
-    .catch(err => { el("error").textContent = "Не удалось обновить граф. " + err.message; });
+    .catch(err => { el("error").textContent = "Could not refresh the graph. " + err.message; });
   return queue;
 }
 async function request(url, path) {
@@ -599,14 +599,14 @@ function inspector() {
   const node = nodeByPath(activePath);
   const directory = node && node.nodeKind === "directory";
   el("deps").disabled = !node || directory || currentMode !== "imports";
-  el("file").textContent = node ? (node.path === "." ? node.label : node.path) : "Нажмите на узел графа.";
+  el("file").textContent = node ? (node.path === "." ? node.label : node.path) : "Click a node.";
   if (!node) { el("details").textContent = ""; return; }
   if (directory) {
     const state = directoryState(node.path);
-    const names = {none: "ничего не выбрано", partial: "выбрано частично", all: "выбрано полностью", neutral: "нет файлов"};
-    el("details").textContent = fmt(node.tokens || 0) + " токенов · " + (names[state] || state);
+    const names = {none: "nothing selected", partial: "partially selected", all: "fully selected", neutral: "no files"};
+    el("details").textContent = fmt(node.tokens || 0) + " tokens · " + (names[state] || state);
   } else {
-    el("details").textContent = fmt(node.tokens || 0) + " токенов · " + (selected.has(node.path) ? "выбран" : "не выбран");
+    el("details").textContent = fmt(node.tokens || 0) + " tokens · " + (selected.has(node.path) ? "selected" : "not selected");
   }
 }
 function destroyNetwork() {
@@ -701,7 +701,7 @@ async function rebuild() {
   revision = graph.revision;
   selected = new Set();
   if (activePath && !nodeRows.some(row => row.path === activePath)) activePath = null;
-  if (!nodeRows.length) el("file").textContent = "В проекте нет доступных файлов.";
+  if (!nodeRows.length) el("file").textContent = "No files available in this project.";
 }
 function applyAppearance(next) {
   if (!next || typeof next !== "object") return;
@@ -727,7 +727,7 @@ async function applyState(state, allowReload) {
   selected = new Set(state.selected_paths || []);
   renderVisual(hoverId);
   inspector();
-  if (nodes && nodes.getIds().length === 0) el("file").textContent = "В проекте нет доступных файлов.";
+  if (nodes && nodes.getIds().length === 0) el("file").textContent = "No files available in this project.";
   el("count").textContent = fmt(selected.size);
   el("tokens").textContent = fmt(state.selected_tokens);
   el("cost").textContent = money(state.estimated_cost_usd);
@@ -760,7 +760,7 @@ async function poll() {
 window.addEventListener("DOMContentLoaded", () => {
   applyAppearance(appearance);
   if (!window.vis || !vis.Network) {
-    el("error").textContent = "Не удалось загрузить vis-network из CDN. Проверьте подключение и обновите страницу.";
+    el("error").textContent = "Could not load vis-network from the CDN. Check your connection and reload the page.";
     return;
   }
   el("mode-imports").addEventListener("click", () => showMode("imports"));
@@ -793,7 +793,7 @@ def _render_page(theme: str, appearance: dict[str, object] | None = None) -> byt
     leftover = [token for token in ("__THEME__", "__NODE_NORMAL__", "__NODE_CHOSEN__", "__PHYSICS__",
                                     "__FOLDER_LAYOUT__", "__FOLDER_PHYSICS__", "__APPEARANCE__") if token in page]
     if leftover:
-        raise GraphError("Шаблон страницы графа собран неполностью.")
+        raise GraphError("The graph page template was not fully rendered.")
     return page.encode("utf-8")
 
 
@@ -947,10 +947,10 @@ class GraphServer:
             def _serve(self, post: bool) -> None:
                 host = f"127.0.0.1:{self.server.server_address[1]}"
                 if self.headers.get("Host") != host:
-                    self._error(403, "Недопустимый адрес сервера.")
+                    self._error(403, "Invalid server address.")
                     return
                 if closing.is_set():
-                    self._error(503, "Сервер завершает работу.")
+                    self._error(503, "The server is shutting down.")
                     return
                 parsed = urlsplit(self.path)
                 route = parsed.path
@@ -960,7 +960,7 @@ class GraphServer:
                 if not post and route == "/graph":
                     modes = parse_qs(parsed.query, keep_blank_values=False).get("mode", ["imports"])
                     if len(modes) != 1 or modes[0] not in ("imports", "folders"):
-                        self._error(400, "Неизвестный режим графа.")
+                        self._error(400, "Unknown graph mode.")
                         return
                     self._send(200, owner._folder_payload() if modes[0] == "folders" else owner._import_payload())
                     return
@@ -971,48 +971,48 @@ class GraphServer:
                 if post and route in ("/toggle", "/select-deps", "/toggle-folder"):
                     if (self.headers.get("Origin", "http://" + host) != "http://" + host
                             or self.headers.get("Sec-Fetch-Site") == "cross-site"):
-                        self._error(403, "Недопустимый источник запроса.")
+                        self._error(403, "Invalid request origin.")
                         return
                     if self.headers.get_content_type() != "application/json":
-                        self._error(415, "Ожидался запрос в формате JSON.")
+                        self._error(415, "Expected a JSON request.")
                         return
                     lengths = self.headers.get_all("Content-Length", [])
                     if len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,8}", lengths[0]) or "Transfer-Encoding" in self.headers:
-                        self._error(400, "Некорректный размер запроса.")
+                        self._error(400, "Invalid request size.")
                         return
                     length = int(lengths[0])
                     if length > 16384:
-                        self._error(413, "Слишком большой запрос.")
+                        self._error(413, "Request is too large.")
                         return
                     raw = self.rfile.read(length)
                     try:
                         if len(raw) != length:
-                            raise ValueError("Неполный запрос.")
+                            raise ValueError("Incomplete request.")
                         payload = json.loads(raw.decode("utf-8"))
                     except (ValueError, RecursionError) as exc:
-                        self._error(400, f"Некорректный JSON: {exc}")
+                        self._error(400, f"Invalid JSON: {exc}")
                         return
                     path = _graph_selector(payload.get("path") if isinstance(payload, dict) else None)
                     if path is None:
-                        self._error(400, "Некорректный идентификатор.")
+                        self._error(400, "Invalid identifier.")
                         return
                     if route == "/toggle-folder":
                         if path not in directories:
-                            self._error(404, "Каталог отсутствует в графе.")
+                            self._error(404, "Folder is not in the graph.")
                             return
                         if owner._toggle_folder is None:
-                            self._error(503, "Выбор каталога недоступен.")
+                            self._error(503, "Folder selection is unavailable.")
                             return
                         state = owner._toggle_folder(path)
                     else:
                         if path not in paths:
-                            self._error(404, "Файл отсутствует в графе.")
+                            self._error(404, "File is not in the graph.")
                             return
                         state = owner._toggle(path) if route == "/toggle" else owner._select(path)
                 elif not post and route == "/state":
                     state = owner._get_state()
                 else:
-                    self._error(404, "Адрес не найден.")
+                    self._error(404, "Address not found.")
                     return
                 self._send(200, owner._state_bytes(state, revision))
 
@@ -1022,10 +1022,10 @@ class GraphServer:
                 except (ConnectionError, TimeoutError) as exc:
                     _LOG.debug("HTTP connection closed: %s", exc)
                 except (GraphError, RuntimeError) as exc:
-                    self._error(503, f"Граф временно недоступен: {exc}")
+                    self._error(503, f"Graph is temporarily unavailable: {exc}")
                 except Exception:
                     _LOG.exception("Graph request failed")
-                    self._error(500, "Не удалось обработать запрос графа.")
+                    self._error(500, "Could not handle the graph request.")
 
             def do_GET(self) -> None:
                 self._dispatch(False)
@@ -1049,10 +1049,10 @@ class GraphServer:
                         http.server_close()
                         raise
                 except (OSError, RuntimeError) as exc:
-                    raise GraphError(f"Не удалось запустить локальный сервер графа зависимостей. {exc}") from exc
+                    raise GraphError(f"Could not start the local dependency-graph server. {exc}") from exc
                 self._http, self._thread = http, thread
             if self._http.server_address[0] != "127.0.0.1":
-                raise GraphError("Сервер графа должен слушать только 127.0.0.1.")
+                raise GraphError("The graph server must listen only on 127.0.0.1.")
             return f"http://127.0.0.1:{self._http.server_port}/"
 
     def stop(self) -> None:

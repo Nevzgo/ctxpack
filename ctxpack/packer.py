@@ -115,7 +115,7 @@ def _tree(root_name: str, paths: list[str]) -> str:
 def _xml(value: str, path: str, *, attribute: bool = False) -> str:
     invalid = _INVALID_XML.search(value)
     if invalid:
-        raise PackingError(f"{path}: символ U+{ord(invalid[0]):04X} недопустим в XML 1.0. Выберите Markdown.")
+        raise PackingError(f"{path}: character U+{ord(invalid[0]):04X} is not allowed in XML 1.0. Choose Markdown.")
     # XML parsers normalize literal CR; use a character reference to preserve CRLF.
     return quoteattr(value) if attribute else escape(value, {"\r": "&#13;"})
 
@@ -351,7 +351,7 @@ def instruction_prefix(config: AppConfig, *, xml: bool) -> str:
     if not header:
         return ""
     if xml:
-        return "<instruction>" + _xml(header, "Инструкция") + "</instruction>"
+        return "<instruction>" + _xml(header, "instruction") + "</instruction>"
     return header
 
 
@@ -381,12 +381,12 @@ def _assemble(
     include_tree: bool,
 ) -> tuple[str, int, int, float]:
     if config.output_format not in ("xml", "markdown"):
-        raise PackingError("Неизвестный формат промпта.")
+        raise PackingError("Unknown prompt format.")
     xml = config.output_format == "xml"
     blocks: list[str] = []
     if include_tree:
         tree = _tree(scan.root.name or ".", list(paths))
-        blocks.append("<tree>" + _xml(tree, "Дерево") + "</tree>" if xml else _fenced("text", tree))
+        blocks.append("<tree>" + _xml(tree, "tree") + "</tree>" if xml else _fenced("text", tree))
     for path, source in rendered:
         if xml:
             blocks.append(f"<file path={_xml(path, path, attribute=True)}>{_xml(source, path)}</file>")
@@ -415,16 +415,16 @@ def inspect_prompt(
     """Read and compress the current selection. Detection uses that same rendered text."""
     paths = tuple(sorted(set(selected_paths)))
     if not paths:
-        raise PackingError("Не выбраны файлы для копирования.")
+        raise PackingError("No files selected to copy.")
     if config.output_format not in ("xml", "markdown"):
-        raise PackingError("Неизвестный формат промпта.")
+        raise PackingError("Unknown prompt format.")
     rendered: list[tuple[str, str]] = []
     findings: list[SecretFinding] = []
     try:
         for path in paths:
             record = scan.files.get(path)
             if record is None or record.relative_path != path:
-                raise PackingError(f"Файл отсутствует в результатах сканирования: {path}")
+                raise PackingError(f"File is missing from the scan: {path}")
             source = render_source(
                 path,
                 read_scanned_source(scan.root, record),
@@ -443,7 +443,7 @@ def inspect_prompt(
 def finalize_prompt(inspection: PromptInspection, redaction: Literal["redact", "keep"]) -> PreparedPrompt:
     """Assemble the exact prompt for ``redaction`` without reading the files again."""
     if redaction not in ("redact", "keep"):
-        raise PackingError("Неизвестное решение по секретам.")
+        raise PackingError("Unknown secret decision.")
     grouped: dict[str, list[SecretFinding]] = defaultdict(list)
     for finding in inspection.findings:
         grouped[finding.relative_path].append(finding)
@@ -507,6 +507,6 @@ def copy_to_clipboard(text: str) -> None:
     try:
         pyperclip.copy(text)
     except (pyperclip.PyperclipException, OSError, subprocess.SubprocessError, UnicodeError) as exc:
-        guidance = " Для Linux установите wl-clipboard или xclip." if sys.platform.startswith("linux") else ""
-        raise ClipboardError(f"Не удалось скопировать текст в буфер обмена.{guidance} {exc}") from exc
+        guidance = " On Linux, install wl-clipboard or xclip." if sys.platform.startswith("linux") else ""
+        raise ClipboardError(f"Could not copy text to the clipboard.{guidance} {exc}") from exc
 

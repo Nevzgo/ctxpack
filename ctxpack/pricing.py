@@ -54,37 +54,37 @@ _FALLBACK = {model.id: model for model in (
 
 def _number(value: object) -> float:
     if not isinstance(value, (float, int, str)) or isinstance(value, bool):
-        raise ValueError("Ожидалось число.")
+        raise ValueError("Expected a number.")
     result = float(value)
     if not math.isfinite(result) or result < 0:
-        raise ValueError("Ожидалось конечное неотрицательное число.")
+        raise ValueError("Expected a finite non-negative number.")
     return result
 
 
 def _model(data: object, *, cached: bool) -> ModelInfo:
     if not isinstance(data, dict):
-        raise ValueError("Запись модели должна быть объектом.")
+        raise ValueError("A model record must be an object.")
     model_id, name, context = data.get("id"), data.get("name"), data.get("context_length")
     if not all(isinstance(s, str) and s.strip() for s in (model_id, name)):
-        raise ValueError("Отсутствует идентификатор или название модели.")
+        raise ValueError("Model id or name is missing.")
     if type(context) is not int or context <= 0:
-        raise ValueError("Некорректная длина контекста.")
+        raise ValueError("Invalid context length.")
     prefix = model_id.strip().split("/", 1)[0].lower()
     provider = _PROVIDERS.get(prefix, prefix)
     if cached:
         price = _number(data.get("input_usd_per_million"))
         fallback = data.get("is_fallback", False)
         if not isinstance(fallback, bool):
-            raise ValueError("Некорректная отметка резервной цены.")
+            raise ValueError("Invalid fallback-price flag.")
     else:
         architecture = data.get("architecture")
         if isinstance(architecture, dict) and "input_modalities" in architecture:
             modes = architecture["input_modalities"]
             if not isinstance(modes, list) or "text" not in modes:
-                raise ValueError("Модель не принимает текст.")
+                raise ValueError("Model does not accept text.")
         pricing = data.get("pricing")
         if not isinstance(pricing, dict):
-            raise ValueError("Отсутствует цена входных токенов.")
+            raise ValueError("Input-token price is missing.")
         price = _number(_number(pricing.get("prompt")) * 1_000_000)
         fallback = False
     return ModelInfo(model_id.strip(), name.strip(), provider, price, context, fallback)
@@ -101,22 +101,22 @@ class PricingService:
             with self.cache_path.open(encoding="utf-8") as source:
                 data = json.load(source)
             if not isinstance(data, dict) or data.get("version") != 1:
-                raise ValueError("Неизвестный формат кэша.")
+                raise ValueError("Unknown cache format.")
             timestamp = _number(data.get("updated_at"))
             if timestamp > time.time() + 300:
-                raise ValueError("Дата кэша находится в будущем.")
+                raise ValueError("Cache timestamp is in the future.")
             rows = data.get("models")
             if not isinstance(rows, list) or not rows:
-                raise ValueError("Кэш не содержит моделей.")
+                raise ValueError("Cache contains no models.")
             models = tuple(_model(row, cached=True) for row in rows)
             if len(models) != len({model.id for model in models}):
-                raise ValueError("В кэше повторяются идентификаторы моделей.")
+                raise ValueError("Cache repeats model ids.")
             self._last_good = PricingSnapshot(models, "cache", timestamp, None)
             return self._last_good
         except FileNotFoundError:
             error = None
         except (OSError, ValueError, OverflowError, RecursionError) as exc:
-            error = f"Не удалось прочитать кэш цен {self.cache_path}: {exc}"
+            error = f"Could not read the price cache {self.cache_path}: {exc}"
         if self._last_good is not None:
             return replace(self._last_good, error=error)
         return PricingSnapshot(tuple(_FALLBACK.values()), "fallback", None, error)
@@ -146,7 +146,7 @@ class PricingService:
             with urllib.request.urlopen(request, timeout=5) as response:
                 data = json.load(response)
             if not isinstance(data, dict) or not isinstance(data.get("data"), list):
-                raise PricingError("Ответ не содержит списка моделей.")
+                raise PricingError("Response does not contain a model list.")
             models: dict[str, ModelInfo] = {}
             for row in data["data"]:
                 try:
@@ -155,9 +155,9 @@ class PricingService:
                     continue  # A single unpriced or non-text model must not invalidate the catalog.
                 models.setdefault(model.id, model)
             if not models:
-                raise PricingError("Нет моделей с доступной ценой за ввод текста.")
+                raise PricingError("No models with a text input price.")
         except (OSError, http.client.HTTPException, ValueError, PricingError, RecursionError) as exc:
-            message = f"Не удалось обновить цены OpenRouter. Используются сохранённые или резервные данные. {exc}"
+            message = f"Could not refresh OpenRouter prices. Using saved or fallback data. {exc}"
             return replace(previous, error=message)
 
         # Preserve the last observed quote of a delisted model across restarts.
@@ -169,7 +169,7 @@ class PricingService:
         try:
             self._save(snapshot)
         except (OSError, ValueError) as exc:
-            snapshot = replace(snapshot, error=f"Цены загружены, но кэш {self.cache_path} не сохранён: {exc}")
+            snapshot = replace(snapshot, error=f"Prices loaded, but the cache {self.cache_path} was not saved: {exc}")
         self._last_good = snapshot
         return snapshot
 
@@ -206,20 +206,20 @@ def format_dialog_cost(single_cost: float, turns: int = 5) -> str:
     if isinstance(turns, bool) or type(turns) is not int or turns <= 0:
         turns = 5
     if isinstance(single_cost, bool) or not isinstance(single_cost, (int, float)) or not math.isfinite(single_cost):
-        return f"Диалог ({turns} ходов): —"
+        return f"Chat ({turns} turns): —"
     total = single_cost * turns
     if not math.isfinite(total) or total < 0:
-        return f"Диалог ({turns} ходов): —"
+        return f"Chat ({turns} turns): —"
     if total >= 0.01:
         body = f"${total:,.2f}"
     else:
         body = format_usd(total)
-    return f"Диалог ({turns} ходов): ~{body}"
+    return f"Chat ({turns} turns): ~{body}"
 
 
 def estimate_cost_usd(tokens: int, model: ModelInfo) -> float:
     if type(tokens) is not int or tokens < 0:
-        raise PricingError("Количество токенов должно быть неотрицательным целым числом.")
+        raise PricingError("Token count must be a non-negative integer.")
     try:
         price = _number(model.input_usd_per_million)
         cost = tokens * price / 1_000_000
@@ -227,4 +227,4 @@ def estimate_cost_usd(tokens: int, model: ModelInfo) -> float:
             cost = (tokens / 1_000_000) * price
         return _number(cost)
     except (OverflowError, ValueError) as exc:
-        raise PricingError("Не удалось рассчитать конечную стоимость ввода.") from exc
+        raise PricingError("Could not compute a finite input cost.") from exc

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="640" viewBox="0 0 1080 640" role="img" aria-labelledby="graphTitle graphDesc">
   <title id="graphTitle">CtxPack browser dependency graph</title>
-  <desc id="graphDesc">vis-network page: dotted dark canvas, token-sized circular nodes, curved import arrows, hovered tui.py lighting graph.py, dimmed unrelated nodes, a floating file card, and the Граф зависимостей / Дерево папок switch.</desc>
+  <desc id="graphDesc">vis-network page: dotted dark canvas, token-sized circular nodes, curved import arrows, hovered tui.py lighting graph.py, dimmed unrelated nodes, a floating file card, and the Import Network / Folder Hierarchy switch.</desc>
   <defs>
     <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
       <circle cx="1" cy="1" r="1" fill="#34303d"/>
@@ -28,11 +28,11 @@
   <rect width="1080" height="640" fill="#15141a"/>
   <rect width="1080" height="62" fill="#15141a" stroke="#39363f"/>
   <text x="22" y="36" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="700">CtxPack</text>
-  <text x="108" y="36" fill="#c6c0d1" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="500">Граф проекта</text>
-  <rect x="268" y="15" width="176" height="32" rx="16" fill="#7c6af7"/>
-  <text x="356" y="36" text-anchor="middle" fill="#0f1117" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">Граф зависимостей</text>
-  <rect x="452" y="15" width="148" height="32" rx="16" fill="#2a2833" stroke="#6d687c"/>
-  <text x="526" y="36" text-anchor="middle" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">Дерево папок</text>
+  <text x="108" y="36" fill="#c6c0d1" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="500">Project graph</text>
+  <rect x="248" y="15" width="168" height="32" rx="16" fill="#7c6af7"/>
+  <text x="332" y="36" text-anchor="middle" fill="#0f1117" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">Import Network</text>
+  <rect x="424" y="15" width="176" height="32" rx="16" fill="#2a2833" stroke="#6d687c"/>
+  <text x="512" y="36" text-anchor="middle" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">Folder Hierarchy</text>
 
   <rect x="0" y="62" width="790" height="578" fill="#17161c"/>
   <rect x="0" y="62" width="790" height="578" fill="url(#dots)"/>
@@ -72,31 +72,31 @@
   </g>
 
   <g filter="url(#nodeglow)">
-    <rect x="448" y="248" width="196" height="72" rx="8" fill="#201e26" stroke="#7c6af7"/>
+    <rect x="448" y="248" width="248" height="72" rx="8" fill="#201e26" stroke="#7c6af7"/>
     <text x="462" y="272" fill="#eae8f2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">tui.py</text>
-    <text x="462" y="294" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">2 410 токенов · не выбран</text>
-    <text x="462" y="310" fill="#c4b8ff" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">соседи: graph.py, config.py</text>
+    <text x="462" y="294" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">2,410 tokens · not selected</text>
+    <text x="462" y="310" fill="#c4b8ff" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">neighbors: graph.py, config.py</text>
   </g>
 
   <rect x="790" y="62" width="290" height="578" fill="#201e26" stroke="#39363f"/>
-  <text x="812" y="98" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">Выборка</text>
+  <text x="812" y="98" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">Selection</text>
   <text x="812" y="122" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">anthropic/claude-3.7-sonnet</text>
-  <text x="812" y="162" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Файлов</text>
+  <text x="812" y="162" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Files</text>
   <text x="1056" y="162" text-anchor="end" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">4</text>
-  <text x="812" y="188" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Токенов ≈</text>
-  <text x="1056" y="188" text-anchor="end" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">8 275</text>
-  <text x="812" y="214" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Стоимость ввода ≈</text>
+  <text x="812" y="188" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Tokens ≈</text>
+  <text x="1056" y="188" text-anchor="end" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">8,275</text>
+  <text x="812" y="214" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Input cost ≈</text>
   <text x="1056" y="214" text-anchor="end" fill="#b8e9c3" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">$0.0420</text>
-  <text x="812" y="240" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Контекст</text>
-  <text x="1056" y="240" text-anchor="end" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">200 000</text>
+  <text x="812" y="240" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">Context</text>
+  <text x="1056" y="240" text-anchor="end" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">200,000</text>
   <line x1="812" y1="268" x2="1056" y2="268" stroke="#49434e"/>
-  <text x="812" y="302" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">Файл</text>
+  <text x="812" y="302" fill="#eae8f2" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700">File</text>
   <text x="812" y="330" fill="#eae8f2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">tui.py</text>
-  <text x="812" y="352" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">2 410 токенов · не выбран</text>
+  <text x="812" y="352" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">2,410 tokens · not selected</text>
   <rect x="812" y="372" width="244" height="52" rx="6" fill="#7c6af7"/>
-  <text x="934" y="393" text-anchor="middle" fill="#0f1117" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">Выбрать файл и все</text>
-  <text x="934" y="410" text-anchor="middle" fill="#0f1117" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">зависимости 1-го уровня</text>
-  <text x="812" y="460" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">Наведите курсор, чтобы подсветить</text>
-  <text x="812" y="478" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">соседние узлы. Стрелка ведёт от</text>
-  <text x="812" y="496" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">файла к его зависимости.</text>
+  <text x="934" y="393" text-anchor="middle" fill="#0f1117" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">Select file &amp;</text>
+  <text x="934" y="410" text-anchor="middle" fill="#0f1117" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">1st-degree dependencies</text>
+  <text x="812" y="460" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">Hover to highlight neighbors.</text>
+  <text x="812" y="478" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">An arrow points from a file</text>
+  <text x="812" y="496" fill="#b9b3c6" font-family="ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif" font-size="12">to the file it imports.</text>
 </svg>

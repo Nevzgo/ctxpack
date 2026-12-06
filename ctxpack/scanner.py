@@ -80,14 +80,14 @@ class GitStatus:
 def _encoding(name: EncodingName) -> tiktoken.Encoding:
     """Load the upstream BPE table and its constructor metadata without network I/O."""
     if name not in ("cl100k_base", "o200k_base"):
-        raise ScanError(f"Неизвестная кодировка токенизатора: {name}")
+        raise ScanError(f"Unknown tokenizer encoding: {name}")
     try:
         with files("ctxpack").joinpath("data", f"{name}.gz").open("rb") as resource:
             with gzip.GzipFile(fileobj=resource) as stream:
                 header = json.loads(stream.readline())
                 table = stream.read()
         if hashlib.sha256(table).hexdigest() != header["sha256"]:
-            raise ValueError("Нарушена целостность словаря.")
+            raise ValueError("Tokenizer vocabulary failed its integrity check.")
         ranks = {}
         for line in table.splitlines():
             token, rank = line.split()
@@ -95,7 +95,7 @@ def _encoding(name: EncodingName) -> tiktoken.Encoding:
         return tiktoken.Encoding(name, pat_str=header["pat_str"], mergeable_ranks=ranks,
                                  special_tokens=header["special_tokens"])
     except (OSError, ValueError, EOFError, KeyError, TypeError, RuntimeError) as exc:
-        raise ScanError(f"Не удалось загрузить словарь {name}: {exc}") from exc
+        raise ScanError(f"Could not load the vocabulary {name}: {exc}") from exc
 
 
 @dataclass(frozen=True)
@@ -148,7 +148,7 @@ def _stamp(info: os.stat_result) -> _Stamp:
 
 
 def _changed(relative: str) -> ScanError:
-    return ScanError(f"{relative}: файл изменился после сканирования. Обновите список файлов и повторите попытку.")
+    return ScanError(f"{relative}: file changed after the scan. Refresh the file list and try again.")
 
 
 @contextmanager
@@ -156,9 +156,9 @@ def _open_source(root: Path, relative: str) -> Iterator[BinaryIO]:
     """Open a regular file without following links; verify its identity again on exit."""
     path = root / relative
     if not relative or path == root or not path.is_relative_to(root) or path.relative_to(root).as_posix() != relative:
-        raise ScanError(f"Недопустимый путь в проекте: {relative!r}")
+        raise ScanError(f"Invalid path in the project: {relative!r}")
     if ".." in path.relative_to(root).parts or path.resolve(strict=True) != path:
-        raise ScanError(f"Путь выходит за границы проекта или содержит ссылку: {relative!r}")
+        raise ScanError(f"Path escapes the project or contains a link: {relative!r}")
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
     if os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW"):
         # Anchor every component to an open parent, including during a concurrent rename.
@@ -177,7 +177,7 @@ def _open_source(root: Path, relative: str) -> Iterator[BinaryIO]:
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode):
-            raise ScanError(f"Путь не является обычным файлом: {relative}")
+            raise ScanError(f"Path is not a regular file: {relative}")
         if path.resolve(strict=True) != path or _stamp(path.lstat()) != _stamp(info):
             raise _changed(relative)
         yield stream
@@ -189,7 +189,7 @@ def read_scanned_source(root: Path, record: FileRecord) -> str:
     """Read exactly the file described by a scan, preserving its original line endings."""
     relative = record.relative_path
     if root / relative != record.absolute_path:
-        raise ScanError(f"Несовпадение путей файла: {relative}")
+        raise ScanError(f"File path does not match the scan: {relative}")
     try:
         with _open_source(root, relative) as stream:
             info = os.fstat(stream.fileno())
@@ -197,10 +197,10 @@ def read_scanned_source(root: Path, record: FileRecord) -> str:
                 raise _changed(relative)
             sample = stream.read(1024)
             if b"\x00" in sample:
-                raise ScanError(f"Файл содержит двоичные данные: {relative}")
+                raise ScanError(f"File contains binary data: {relative}")
             return (sample + stream.read()).decode("utf-8")
     except (OSError, UnicodeError, RuntimeError, ValueError) as exc:
-        raise ScanError(f"Не удалось прочитать {relative}: {exc}") from exc
+        raise ScanError(f"Could not read {relative}: {exc}") from exc
 
 
 class ProjectScanner:
@@ -208,9 +208,9 @@ class ProjectScanner:
         try:
             self.root = root.expanduser().resolve(strict=True)
             if not self.root.is_dir() or not os.access(self.root, os.R_OK | os.X_OK):
-                raise ScanError(f"Каталог недоступен для чтения: {self.root}")
+                raise ScanError(f"Directory is not readable: {self.root}")
         except (OSError, RuntimeError, ValueError) as exc:
-            raise ScanError(f"Не удалось открыть каталог {root}: {exc}") from exc
+            raise ScanError(f"Could not open directory {root}: {exc}") from exc
         self.config = config
         self._counts: dict[_CacheKey, int] = {}
 
@@ -221,12 +221,12 @@ class ProjectScanner:
                 with _open_source(self.root, ".gitignore") as stream:
                     contents = stream.read().decode("utf-8-sig")
                 if "\x00" in contents:
-                    raise ValueError("Обнаружены двоичные данные.")
+                    raise ValueError("Binary data found.")
                 rules = _rules(contents.splitlines())
             except FileNotFoundError:
                 rules = []
             except (OSError, ValueError, ScanError, RuntimeError) as exc:
-                warnings.append(f"Не удалось применить .gitignore: {exc}")
+                warnings.append(f"Could not apply .gitignore: {exc}")
         return rules + _rules(self.config.custom_ignore.split(","))
 
     def scan(self, encoding_name: EncodingName = "cl100k_base") -> ScanResult:
@@ -240,12 +240,12 @@ class ProjectScanner:
             directory = directories.pop()
             try:
                 if directory.resolve(strict=True) != directory:
-                    raise ScanError(f"Каталог заменён ссылкой: {directory}")
+                    raise ScanError(f"Directory was replaced by a link: {directory}")
                 entries = sorted(directory.iterdir(), key=lambda p: p.name)
             except (OSError, RuntimeError, ScanError) as exc:
                 if directory == self.root:
-                    raise ScanError(f"Не удалось прочитать каталог {directory}: {exc}") from exc
-                warnings.append(f"Не удалось прочитать каталог {directory.relative_to(self.root)}: {exc}")
+                    raise ScanError(f"Could not read directory {directory}: {exc}") from exc
+                warnings.append(f"Could not read directory {directory.relative_to(self.root)}: {exc}")
                 continue
             children = []
             for path in entries:
@@ -276,7 +276,7 @@ class ProjectScanner:
                     stamps[relative] = stamp
                     records[relative] = FileRecord(relative, path, info.st_size, info.st_mtime_ns, count)
                 except (OSError, ValueError, RuntimeError, ScanError, OverflowError) as exc:
-                    warnings.append(f"Пропущен файл {relative}: {exc}")
+                    warnings.append(f"Skipped file {relative}: {exc}")
             directories.extend(reversed(children))
         self._counts = {k: v for k, v in self._counts.items() if stamps.get(k[0]) == k[1]}
         return ScanResult(self.root, encoding_name, dict(sorted(records.items())), tuple(warnings))
@@ -297,22 +297,22 @@ def encoding_for_model(model: ModelInfo) -> EncodingName:
 
 def count_ordinary_tokens(text: str, encoding_name: EncodingName) -> int:
     if not isinstance(text, str):
-        raise ScanError("Токенизатор принимает только текст.")
+        raise ScanError("The tokenizer accepts text only.")
     try:
         return len(_encoding(encoding_name).encode_ordinary(text))
     except (UnicodeEncodeError, ValueError, RuntimeError, RecursionError, MemoryError) as exc:
-        raise ScanError(f"Не удалось посчитать токены: {exc}") from exc
+        raise ScanError(f"Could not count tokens: {exc}") from exc
 
 
 def scale_base_tokens(base_tokens: int, model: ModelInfo) -> int:
     # Integer percentages avoid rounding up an exact integer due to float multiplication.
     if type(base_tokens) is not int or base_tokens < 0:
-        raise ScanError("Некорректное число базовых токенов.")
+        raise ScanError("Invalid base token count.")
     factor = {"anthropic": 112, "google": 105, "deepseek": 105}.get(model.provider.lower(), 100)
     try:
         scaled = math.ceil(base_tokens * factor / 100)
     except (OverflowError, ValueError) as exc:
-        raise ScanError("Слишком большое число токенов.") from exc
+        raise ScanError("Token count is too large.") from exc
     return scaled
 
 
@@ -328,7 +328,7 @@ def estimate_selected_tokens(
     base_overrides: Collection[tuple[str, int]] | dict[str, int] | None = None,
 ) -> int:
     if scan.encoding_name != encoding_for_model(model):
-        raise ScanError("Кодировка сканирования не соответствует модели. Обновите список файлов.")
+        raise ScanError("The scan encoding does not match the model. Refresh the file list.")
     overrides = dict(base_overrides or ())
     try:
         return sum(
@@ -336,7 +336,7 @@ def estimate_selected_tokens(
             for path in set(selected_paths)
         )
     except KeyError as exc:
-        raise ScanError(f"Файл отсутствует в результатах сканирования: {exc}") from exc
+        raise ScanError(f"File is missing from the scan: {exc}") from exc
 
 
 def context_percent(tokens: int, context_length: int) -> float:
@@ -498,23 +498,23 @@ def git_changed_files(root: Path) -> GitStatus:
     try:
         completed = _git_status(root)
     except FileNotFoundError:
-        return GitStatus(False, (), "Команда git не найдена.")
+        return GitStatus(False, (), "The git command was not found.")
     except (OSError, subprocess.SubprocessError) as exc:
-        return GitStatus(False, (), f"Не удалось запустить git: {exc}")
+        return GitStatus(False, (), f"Could not run git: {exc}")
     if completed.returncode != 0:
         error = completed.stderr.decode("utf-8", "replace").strip()
         lowered = error.lower()
         if completed.returncode == 128 and ("not a git repository" in lowered or "репозитор" in lowered):
-            return GitStatus(False, (), "Каталог не является Git-репозиторием.")
-        detail = error.splitlines()[0] if error else f"git завершился с кодом {completed.returncode}"
-        return GitStatus(False, (), f"Git не вернул список изменений. {detail}")
+            return GitStatus(False, (), "This directory is not a Git repository.")
+        detail = error.splitlines()[0] if error else f"git exited with code {completed.returncode}"
+        return GitStatus(False, (), f"Git did not return a change list. {detail}")
     reported = parse_git_porcelain_z(completed.stdout)
     if not reported:
-        return GitStatus(True, (), "В Git нет изменённых файлов.")
+        return GitStatus(True, (), "No changed files in Git.")
     prefix = _git_prefix(root)
     paths = tuple(dict.fromkeys(
         project_path for path in reported if (project_path := _path_in_scan(root, path, prefix)) is not None
     ))
     if not paths:
-        return GitStatus(True, (), "В текущем каталоге нет изменённых файлов Git.")
+        return GitStatus(True, (), "No Git changes in this directory.")
     return GitStatus(True, paths, "")

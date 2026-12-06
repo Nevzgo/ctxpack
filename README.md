@@ -9,14 +9,14 @@ Pack the files that matter, see what they will cost, and copy a prompt that is r
 
 CtxPack is a terminal UI for local projects. You pick files, watch an OpenRouter input-token budget update as the selection changes, and copy XML or Markdown with one key. Token counts use bundled tiktoken vocabularies, so a scan does not need the network. Prices do: live OpenRouter rates when they can be fetched, then a local cache, then a small built-in fallback.
 
-The interface is in Russian. Shortcuts below are the same keys the app shows.
+Shortcuts below are the same keys the app shows.
 
 <p align="center">
   <img src="docs/media/tui-preview.svg" alt="CtxPack terminal: file tree with token counts beside an OpenRouter budget of $0.0420 and a $0.21 five-turn estimate" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/media/graph-preview.svg" alt="CtxPack dependency graph: Граф зависимостей selected, hovered tui.py lighting graph.py, and dimmed unrelated files" width="100%">
+  <img src="docs/media/graph-preview.svg" alt="CtxPack dependency graph: Import Network selected, hovered tui.py lighting graph.py, and dimmed unrelated files" width="100%">
 </p>
 
 ## Why CtxPack? (vs. repomix / code2prompt)

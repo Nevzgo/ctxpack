@@ -219,8 +219,8 @@ class AppearanceConfigTests(unittest.TestCase):
         self.assertIn(b'"damping":0.18', compact)
         self.assertIn(b'"avoidOverlap":1.0', compact)
         self.assertIn(b'"solver":"barnesHut"', compact)
-        self.assertIn(b"\xd0\x93\xd1\x80\xd0\xb0\xd1\x84 \xd0\xb7\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x81\xd0\xb8\xd0\xbc\xd0\xbe\xd1\x81\xd1\x82\xd0\xb5\xd0\xb9", page)
-        self.assertIn("Дерево папок".encode(), page)
+        self.assertIn(b"Import Network", page)
+        self.assertIn(b"Folder Hierarchy", page)
         self.assertIn(b"hoverNode", page)
         self.assertIn(b"blurNode", page)
         self.assertIn(b"dragStart", page)
@@ -233,7 +233,7 @@ class AppearanceConfigTests(unittest.TestCase):
 class GraphModeTests(unittest.TestCase):
     def test_ascii_graph_is_directional_and_finite(self) -> None:
         self.assertEqual(render_ascii_dependency_graph(DependencyGraphData((), ())),
-                         "Нет файлов для построения графа зависимостей.")
+                         "No files to build a dependency graph.")
         graph = DependencyGraphData(
             (
                 GraphNode("pricing.py", 1),
@@ -256,12 +256,12 @@ class GraphModeTests(unittest.TestCase):
         self.assertIn("└─", rendered)
         self.assertIn("──▶", rendered)
         self.assertLess(rendered.index("main.py"), rendered.index("──▶ config.py"))
-        self.assertIn("└──▶ нет локальных зависимостей", rendered)
+        self.assertIn("└──▶ no local dependencies", rendered)
         self.assertIn("юникод.py", rendered)
         self.assertEqual(rendered, render_ascii_dependency_graph(graph))
         wide = DependencyGraphData(tuple(GraphNode(f"f{index}.py", 1) for index in range(16)), ())
         wide_text = render_ascii_dependency_graph(wide)
-        self.assertIn("Файлов: 16", wide_text)
+        self.assertIn("Files: 16", wide_text)
         self.assertEqual(wide_text.count("──▶"), 16)
 
     def test_folder_hierarchy_uses_real_directories(self) -> None:

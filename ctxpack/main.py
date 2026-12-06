@@ -13,20 +13,13 @@ from .tui import CtxPackApp
 
 
 class _Parser(argparse.ArgumentParser):
-    def format_usage(self) -> str:
-        return super().format_usage().replace("usage:", "Использование:", 1)
-
-    def format_help(self) -> str:
-        return super().format_help().replace("usage:", "Использование:", 1)
-
     def error(self, message: str) -> None:
-        message = message.replace("unrecognized arguments:", "неизвестные аргументы:")
         self.print_usage(sys.stderr)
-        self.exit(2, f"Ошибка аргументов: {message}\n")
+        self.exit(2, f"{self.prog}: error: {message}\n")
 
 
 def _prefer_utf8_stdio() -> None:
-    """Help text is Russian. A cp1252 Windows console must not crash on it."""
+    """Paths and prices may be non-ASCII. A cp1252 Windows console must not crash on them."""
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is None:
@@ -39,11 +32,11 @@ def _prefer_utf8_stdio() -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     _prefer_utf8_stdio()
-    parser = _Parser(prog="ctxpack", usage="%(prog)s [-h] [путь]", add_help=False,
-                     description="Выбор файлов проекта, оценка стоимости и сборка промпта.")
-    group = parser.add_argument_group("Аргументы")
-    group.add_argument("path", nargs="?", default=".", metavar="путь", help="каталог проекта (по умолчанию текущий)")
-    group.add_argument("-h", "--help", action="help", help="показать справку и выйти")
+    parser = _Parser(prog="ctxpack", usage="%(prog)s [-h] [path]", add_help=False,
+                     description="Pick project files, estimate the input cost, and pack a prompt.")
+    group = parser.add_argument_group("arguments")
+    group.add_argument("path", nargs="?", default=".", metavar="path", help="project directory (default: current directory)")
+    group.add_argument("-h", "--help", action="help", help="show this help message and exit")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -51,10 +44,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         root = Path(args.path).expanduser().resolve(strict=True)
         if not root.is_dir() or not os.access(root, os.R_OK | os.X_OK):
-            print(f"Каталог недоступен для чтения: {root}", file=sys.stderr)
+            print(f"Directory is not readable: {root}", file=sys.stderr)
             return 2
     except (OSError, RuntimeError, ValueError) as exc:
-        print(f"Не удалось открыть каталог {args.path}: {exc}", file=sys.stderr)
+        print(f"Could not open directory {args.path}: {exc}", file=sys.stderr)
         return 2
     warning = None
     show_onboarding = False
@@ -64,7 +57,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         config = store.load()
     except ConfigError as exc:
         config = DEFAULT_CONFIG
-        warning = f"{exc}\nИспользуются настройки по умолчанию в памяти."
+        warning = f"{exc}\nUsing in-memory defaults."
     try:
         app = CtxPackApp(root, store, config, show_onboarding, warning)
         app.run()
@@ -72,7 +65,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except KeyboardInterrupt:
         return 130
     except (OSError, RuntimeError) as exc:
-        print(f"Не удалось запустить CtxPack: {exc}", file=sys.stderr)
+        print(f"Could not start CtxPack: {exc}", file=sys.stderr)
         return 1
 
 
