@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="640" viewBox="0 0 1080 640" role="img" aria-labelledby="graphTitle graphDesc">
   <title id="graphTitle">CtxPack browser dependency graph</title>
-  <desc id="graphDesc">vis-network page: dotted dark canvas, token-sized circular nodes, curved import arrows, hovered tui.py lighting graph.py, dimmed unrelated nodes, a floating file card, and the Import Network / Folder Hierarchy switch.</desc>
+  <desc id="graphDesc">vis-network page: dotted dark canvas, crisp labels, curved import springs, hovered tui.py lighting graph.py with an outer glow, unrelated nodes faded to 0.12, a floating file card, and the Import Network / Folder Hierarchy switch.</desc>
   <defs>
     <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
       <circle cx="1" cy="1" r="1" fill="#34303d"/>
@@ -11,7 +11,7 @@
       <stop offset="100%" stop-color="#7c6af7" stop-opacity="0"/>
     </radialGradient>
     <filter id="nodeglow" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feGaussianBlur stdDeviation="4.2" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
@@ -37,16 +37,16 @@
   <rect x="0" y="62" width="790" height="578" fill="#17161c"/>
   <rect x="0" y="62" width="790" height="578" fill="url(#dots)"/>
 
-  <path d="M188 214 C 250 250, 300 300, 360 332" fill="none" stroke="#666174" stroke-width="1" opacity="0.15" marker-end="url(#arrow-dim)"/>
-  <path d="M560 168 C 620 150, 660 160, 700 188" fill="none" stroke="#666174" stroke-width="1" opacity="0.15" marker-end="url(#arrow-dim)"/>
-  <path d="M250 470 C 210 500, 180 530, 150 548" fill="none" stroke="#666174" stroke-width="1" opacity="0.15" marker-end="url(#arrow-dim)"/>
+  <path d="M188 214 C 250 250, 300 300, 360 332" fill="none" stroke="#666174" stroke-width="1" opacity="0.12" marker-end="url(#arrow-dim)"/>
+  <path d="M560 168 C 620 150, 660 160, 700 188" fill="none" stroke="#666174" stroke-width="1" opacity="0.12" marker-end="url(#arrow-dim)"/>
+  <path d="M250 470 C 210 500, 180 530, 150 548" fill="none" stroke="#666174" stroke-width="1" opacity="0.12" marker-end="url(#arrow-dim)"/>
 
   <path d="M392 318 C 360 340, 320 380, 286 418" fill="none" stroke="#7c6af7" stroke-width="2" marker-end="url(#arrow-hot)"/>
   <path d="M430 308 C 470 270, 510 230, 548 196" fill="none" stroke="#7c6af7" stroke-width="2" marker-end="url(#arrow-hot)"/>
   <path d="M418 360 C 430 400, 424 450, 400 492" fill="none" stroke="#7c6af7" stroke-width="2" marker-end="url(#arrow-hot)"/>
 
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
-    <g opacity="0.15">
+    <g opacity="0.12">
       <circle cx="150" cy="180" r="9" fill="#3c3948" stroke="#4e4a5c"/>
       <text x="150" y="204" text-anchor="middle" fill="#8d879c">main.py</text>
       <circle cx="250" cy="118" r="7" fill="#3c3948" stroke="#4e4a5c"/>

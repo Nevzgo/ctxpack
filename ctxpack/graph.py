@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .config import (
     DEFAULT_CONFIG, ConfigError, appearance_dict, normalize_hex_color, parse_border_style, parse_transition_ms,
-    parse_tree_width,
+    parse_tree_width, parse_ui_language,
 )
 from .pricing import ModelInfo
 from .scanner import FileRecord, ScanError, ScanResult, encoding_for_model, estimate_file_tokens, read_scanned_source
@@ -291,10 +291,10 @@ IMPORTS_PHYSICS: dict[str, object] = {
     "solver": "barnesHut",
     "barnesHut": {
         "gravitationalConstant": -14000,
-        "centralGravity": 0.08,
-        "springLength": 230,
-        "springConstant": 0.025,
-        "damping": 0.18,
+        "centralGravity": 0.06,
+        "springLength": 220,
+        "springConstant": 0.02,
+        "damping": 0.22,
         "avoidOverlap": 1.0,
     },
     "stabilization": {"iterations": 160, "fit": False},
@@ -313,6 +313,13 @@ FOLDER_LAYOUT: dict[str, object] = {
 }
 
 FOLDER_PHYSICS: dict[str, object] = {"enabled": False, "solver": "barnesHut"}
+
+
+def _safe_language(value: object) -> str:
+    try:
+        return parse_ui_language(value)
+    except ConfigError:
+        return "en"
 
 
 def _safe_appearance(raw: object) -> dict[str, object]:
@@ -358,6 +365,7 @@ def _safe_appearance(raw: object) -> dict[str, object]:
         "theme_preset": preset,
         "surface_bg": surface_bg,
         "surface_panel": surface_panel,
+        "ui_language": _safe_language(data.get("ui_language", defaults.get("ui_language", "en"))),
     }
 
 
@@ -411,18 +419,18 @@ body.matrix section+section {border-top-color:#145c38}
 body.matrix #cost {color:#8dffb0}
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
-</head><body class="__THEME__"><header><strong>CtxPack</strong><h1>Project graph</h1>
-<nav class="modes" role="tablist" aria-label="Graph mode">
-<button type="button" class="mode active" id="mode-imports" role="tab" aria-selected="true">Import Network</button>
-<button type="button" class="mode" id="mode-folders" role="tab" aria-selected="false">Folder Hierarchy</button>
+</head><body class="__THEME__"><header><strong>CtxPack</strong><h1 id="graph-title" data-i18n="title">Project graph</h1>
+<nav class="modes" id="mode-nav" role="tablist" aria-label="Graph mode">
+<button type="button" class="mode active" id="mode-imports" role="tab" aria-selected="true" data-i18n="imports" title="Show files linked by imports">Import Network</button>
+<button type="button" class="mode" id="mode-folders" role="tab" aria-selected="false" data-i18n="folders" title="Show directories and the files inside them">Folder Hierarchy</button>
 </nav></header>
-<p id="error" role="alert"></p><main><div id="canvas" aria-label="Interactive file graph"></div>
-<aside><section><h2>Selection</h2><p id="model" class="hint"></p>
-<dl><dt>Files</dt><dd id="count">—</dd><dt>Tokens ≈</dt><dd id="tokens">—</dd>
-<dt>Input cost ≈</dt><dd id="cost">—</dd><dt>Context</dt><dd id="context">—</dd></dl></section>
-<section><h2>File</h2><p id="file">Click a node.</p><p id="details" class="hint"></p>
-<button id="deps" disabled>Select file &amp; 1st-degree dependencies</button></section>
-<section class="hint">Click a file to toggle it. Click a folder to select or clear every nested file.
+<p id="error" role="alert"></p><main><div id="canvas" aria-label="Interactive file graph" data-i18n-aria="canvas"></div>
+<aside><section><h2 data-i18n="selection">Selection</h2><p id="model" class="hint"></p>
+<dl><dt data-i18n="files">Files</dt><dd id="count">—</dd><dt data-i18n="tokens">Tokens ≈</dt><dd id="tokens">—</dd>
+<dt data-i18n="cost">Input cost ≈</dt><dd id="cost">—</dd><dt data-i18n="context">Context</dt><dd id="context">—</dd></dl></section>
+<section><h2 data-i18n="file">File</h2><p id="file">Click a node.</p><p id="details" class="hint"></p>
+<button id="deps" disabled data-i18n="deps">Select file &amp; 1st-degree dependencies</button></section>
+<section class="hint" id="hint" data-i18n="hint">Click a file to toggle it. Click a folder to select or clear every nested file.
 Hover to highlight neighboring nodes. An arrow points from a file to its dependency.
 Drag nodes: connected files stay on springs.</section></aside></main>
 <script>
@@ -431,11 +439,64 @@ const IMPORTS_PHYSICS = __PHYSICS__;
 const FOLDER_LAYOUT = __FOLDER_LAYOUT__;
 const FOLDER_PHYSICS = __FOLDER_PHYSICS__;
 let appearance = __APPEARANCE__;
-const DIM = 0.15;
+const DIM = 0.12;
+const NODE_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+const COPY = {
+  en: {
+    title: "Project graph", mode: "Graph mode",
+    imports: "Import Network", folders: "Folder Hierarchy",
+    importsTip: "Show files linked by imports",
+    foldersTip: "Show directories and the files inside them",
+    canvas: "Interactive file graph", selection: "Selection", files: "Files",
+    tokens: "Tokens ≈", cost: "Input cost ≈", context: "Context", file: "File",
+    click: "Click a node.", empty: "No files available in this project.",
+    deps: "Select file & 1st-degree dependencies",
+    hint: "Click a file to toggle it. Click a folder to select or clear every nested file. Hover to highlight neighboring nodes. An arrow points from a file to its dependency. Drag nodes: connected files stay on springs.",
+    none: "nothing selected", partial: "partially selected", all: "fully selected", neutral: "no files",
+    selected: "selected", idle: "not selected", tokensWord: "tokens",
+    cdn: "Could not load vis-network from the CDN. Check your connection and reload the page.",
+    refresh: "Could not refresh the graph. "
+  },
+  ru: {
+    title: "Граф проекта", mode: "Режим графа",
+    imports: "Сеть импортов", folders: "Иерархия папок",
+    importsTip: "Файлы, связанные импортами",
+    foldersTip: "Каталоги и файлы внутри них",
+    canvas: "Интерактивный граф файлов", selection: "Выборка", files: "Файлы",
+    tokens: "Токены ≈", cost: "Стоимость ввода ≈", context: "Контекст", file: "Файл",
+    click: "Нажмите узел.", empty: "В проекте нет файлов.",
+    deps: "Выбрать файл и зависимости 1-го уровня",
+    hint: "Щёлкните файл, чтобы выбрать его. Щёлкните папку, чтобы выбрать или снять все вложенные файлы. Наведите курсор, чтобы подсветить соседей. Стрелка ведёт от файла к его зависимости. Перетаскивайте узлы: связанные файлы держатся на пружинах.",
+    none: "ничего не выбрано", partial: "выбрано частично", all: "выбрано полностью", neutral: "нет файлов",
+    selected: "выбран", idle: "не выбран", tokensWord: "токенов",
+    cdn: "Не удалось загрузить vis-network с CDN. Проверьте соединение и обновите страницу.",
+    refresh: "Не удалось обновить граф. "
+  }
+};
 const themeNormal = "__NODE_NORMAL__";
 const themeChosen = "__NODE_CHOSEN__";
 const el = id => document.getElementById(id);
-const fmt = n => n.toLocaleString("en-US");
+function locale() { return appearance && appearance.ui_language === "ru" ? "ru" : "en"; }
+function t(key) { return COPY[locale()][key]; }
+function applyCopy() {
+  const lang = locale();
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(node => {
+    const key = node.getAttribute("data-i18n");
+    if (key && COPY[lang][key] != null) node.textContent = COPY[lang][key];
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(node => {
+    const key = node.getAttribute("data-i18n-aria");
+    if (key && COPY[lang][key] != null) node.setAttribute("aria-label", COPY[lang][key]);
+  });
+  const nav = el("mode-nav");
+  if (nav) nav.setAttribute("aria-label", t("mode"));
+  const imports = el("mode-imports");
+  const folders = el("mode-folders");
+  if (imports) imports.title = t("importsTip");
+  if (folders) folders.title = t("foldersTip");
+}
+const fmt = n => n.toLocaleString(locale() === "ru" ? "ru-RU" : "en-US");
 function money(n) {
   if (!Number.isFinite(n) || n < 0) return "—";
   if (n === 0) return "$0.00";
@@ -487,7 +548,7 @@ let edgeRecords = [], filePaths = [];
 let queue = Promise.resolve();
 function enqueue(job) {
   queue = queue.then(job).then(() => { el("error").textContent = ""; })
-    .catch(err => { el("error").textContent = "Could not refresh the graph. " + err.message; });
+    .catch(err => { el("error").textContent = t("refresh") + err.message; });
   return queue;
 }
 async function request(url, path) {
@@ -529,16 +590,38 @@ function colorsFor(kind, state) {
   if (state === "neutral") return {background: "#2a2833", border: "#4e4a5c", borderWidth: 1};
   return {background: "#3c3948", border: "#6d6878", borderWidth: 1};
 }
-function visualRow(node, opacity) {
+function labelSize() {
+  const scale = network && typeof network.getScale === "function" ? network.getScale() : 1;
+  const safe = Math.max(scale, 0.05);
+  const screen = Math.max(11, Math.min(28, 14 * Math.pow(safe, 0.65)));
+  return Math.round((screen / safe) * 10) / 10;
+}
+function nodeFont(color) {
+  return {color: color, face: NODE_FONT, size: labelSize(), strokeWidth: 3, strokeColor: canvasColor()};
+}
+function glowFor(node, zone, active) {
+  const chosen = node.nodeKind === "directory"
+    ? directoryState(node.path) === "all"
+    : selected.has(node.path);
+  if (active && node.id === active) return 1;
+  if (zone && zone.nodes.has(node.id)) return 0.62;
+  if (!zone && chosen) return 0.42;
+  return 0;
+}
+function visualRow(node, opacity, glow) {
   const state = node.nodeKind === "directory" ? directoryState(node.path) : (selected.has(node.path) ? "selected" : "idle");
   const palette = colorsFor(node.nodeKind, state);
   const fontBackground = node.nodeKind === "directory" ? palette.background : canvasColor();
+  const amount = glow || 0;
   return {
     id: node.id,
     color: {background: palette.background, border: palette.border},
     borderWidth: palette.borderWidth,
     opacity: opacity,
-    font: {color: readable(fontBackground), face: "ui-monospace, monospace"}
+    shadow: amount > 0.04
+      ? {enabled: true, color: accentColor(), size: 6 + 16 * amount, x: 0, y: 0}
+      : {enabled: false, color: "rgba(0,0,0,0)", size: 0, x: 0, y: 0},
+    font: nodeFont(readable(fontBackground))
   };
 }
 function neighborhood(id) {
@@ -553,13 +636,44 @@ function neighborhood(id) {
   }
   return {nodes: activeNodes, edges: activeEdges};
 }
-function renderVisual(active) {
+function mixChannel(from, to, t) {
+  return Math.round(from + (to - from) * t);
+}
+function mixHex(from, to, t) {
+  const read = hex => {
+    const normalized = normalizeHex(hex);
+    return [parseInt(normalized.slice(1, 3), 16), parseInt(normalized.slice(3, 5), 16), parseInt(normalized.slice(5, 7), 16)];
+  };
+  let start;
+  let end;
+  try { start = read(from); end = read(to); }
+  catch (err) { return to; }
+  const body = [0, 1, 2].map(index => mixChannel(start[index], end[index], t).toString(16).padStart(2, "0")).join("");
+  return "#" + body;
+}
+function edgeSnapshot(edge) {
+  const current = edges.get(edge.id);
+  const color = current && current.color && typeof current.color === "object" && typeof current.color.color === "string"
+    ? current.color.color : "#666174";
+  const opacity = current && current.color && typeof current.color === "object" && typeof current.color.opacity === "number"
+    ? current.color.opacity : 1;
+  const width = current && typeof current.width === "number" ? current.width : 1;
+  return {color, opacity, width};
+}
+function renderVisual(active, animate) {
   if (!nodes || !edges) return;
   const zone = active ? neighborhood(active) : null;
   const nodeRows = [];
+  const nodeFrom = new Map();
   nodes.forEach(node => {
     const on = !zone || zone.nodes.has(node.id);
-    nodeRows.push(visualRow(node, on ? 1 : DIM));
+    const current = nodes.get(node.id);
+    nodeFrom.set(node.id, {
+      opacity: current && typeof current.opacity === "number" ? current.opacity : 1,
+      glow: current && current.shadow && current.shadow.enabled && typeof current.shadow.size === "number"
+        ? Math.max(0, Math.min(1, (current.shadow.size - 6) / 16)) : 0
+    });
+    nodeRows.push(visualRow(node, on ? 1 : DIM, glowFor(node, zone, active)));
   });
   const edgeRows = edgeRecords.map(edge => {
     const on = !zone || zone.edges.has(edge.id);
@@ -570,23 +684,37 @@ function renderVisual(active) {
       arrows: currentMode === "imports" ? {to: {enabled: true, scaleFactor: 0.7}} : {to: {enabled: false}}
     };
   });
+  const edgeFrom = new Map(edgeRows.map(row => [row.id, edgeSnapshot(row)]));
   const apply = () => { nodes.update(nodeRows); edges.update(edgeRows); };
-  if (!appearance.animations_enabled || !appearance.transition_ms) { apply(); return; }
+  const motion = animate !== false && appearance.animations_enabled && appearance.transition_ms;
+  if (!motion) { hoverToken += 1; apply(); return; }
   const token = ++hoverToken;
   const started = performance.now();
   const duration = appearance.transition_ms;
-  const initial = new Map();
-  nodeRows.forEach(row => {
-    const current = nodes.get(row.id);
-    initial.set(row.id, current && typeof current.opacity === "number" ? current.opacity : 1);
-  });
   const step = now => {
-    if (token !== hoverToken || !nodes) return;
-    const t = Math.min(1, (now - started) / duration);
-    nodes.update(nodeRows.map(row => Object.assign({}, row, {opacity: initial.get(row.id) + (row.opacity - initial.get(row.id)) * t})));
-      if (t < 1) requestAnimationFrame(step);
+    if (token !== hoverToken || !nodes || !edges) return;
+    const raw = Math.min(1, (now - started) / duration);
+    const t = 1 - Math.pow(1 - raw, 3);
+    nodes.update(nodeRows.map(row => {
+      const from = nodeFrom.get(row.id) || {opacity: 1, glow: 0};
+      const glow = from.glow + (((row.shadow && row.shadow.enabled) ? Math.max(0, Math.min(1, (row.shadow.size - 6) / 16)) : 0) - from.glow) * t;
+      const painted = Object.assign({}, row, {
+        opacity: from.opacity + (row.opacity - from.opacity) * t,
+        shadow: glow > 0.04
+          ? {enabled: true, color: accentColor(), size: 6 + 16 * glow, x: 0, y: 0}
+          : {enabled: false, color: "rgba(0,0,0,0)", size: 0, x: 0, y: 0}
+      });
+      return painted;
+    }));
+    edges.update(edgeRows.map(row => {
+      const from = edgeFrom.get(row.id) || {color: "#666174", opacity: 1, width: 1};
+      return Object.assign({}, row, {
+        width: from.width + (row.width - from.width) * t,
+        color: {color: mixHex(from.color, row.color.color, t), opacity: from.opacity + (row.color.opacity - from.opacity) * t}
+      });
+    }));
+    if (raw < 1) requestAnimationFrame(step);
   };
-  edges.update(edgeRows);
   requestAnimationFrame(step);
 }
 function nodeByPath(path) {
@@ -599,14 +727,14 @@ function inspector() {
   const node = nodeByPath(activePath);
   const directory = node && node.nodeKind === "directory";
   el("deps").disabled = !node || directory || currentMode !== "imports";
-  el("file").textContent = node ? (node.path === "." ? node.label : node.path) : "Click a node.";
+  el("file").textContent = node ? (node.path === "." ? node.label : node.path) : t("click");
   if (!node) { el("details").textContent = ""; return; }
   if (directory) {
     const state = directoryState(node.path);
-    const names = {none: "nothing selected", partial: "partially selected", all: "fully selected", neutral: "no files"};
-    el("details").textContent = fmt(node.tokens || 0) + " tokens · " + (names[state] || state);
+    const names = {none: t("none"), partial: t("partial"), all: t("all"), neutral: t("neutral")};
+    el("details").textContent = fmt(node.tokens || 0) + " " + t("tokensWord") + " · " + (names[state] || state);
   } else {
-    el("details").textContent = fmt(node.tokens || 0) + " tokens · " + (selected.has(node.path) ? "selected" : "not selected");
+    el("details").textContent = fmt(node.tokens || 0) + " " + t("tokensWord") + " · " + (selected.has(node.path) ? t("selected") : t("idle"));
   }
 }
 function destroyNetwork() {
@@ -641,6 +769,7 @@ function bindNetwork(options) {
     }
     if (currentMode === "imports" && network) network.setOptions({physics: IMPORTS_PHYSICS});
   });
+  network.on("zoom", () => { if (nodes) renderVisual(hoverId, false); });
   if (currentMode === "folders") {
     requestAnimationFrame(() => { if (network) network.fit({animation: false}); });
   } else {
@@ -654,7 +783,8 @@ function rowsFromImport(graph) {
     title.textContent = node.path;
     return {
       id: node.path, path: node.path, label: node.path.split("/").pop(), nodeKind: "file", tokens: node.tokens, title: title,
-      shape: "dot", size: 8 + Math.min(26, Math.log2(1 + node.tokens) * 2)
+      shape: "dot", size: 8 + Math.min(26, Math.log2(1 + node.tokens) * 2),
+      font: nodeFont("#eae8f2"), scaling: {label: {enabled: true, min: 12, max: 24}}
     };
   });
 }
@@ -666,7 +796,8 @@ function rowsFromFolders(graph) {
     return {
       id: node.id, path: node.path, label: node.label, nodeKind: node.type, tokens: node.tokens, title: title,
       shape: node.type === "directory" ? "box" : "dot",
-      size: node.type === "directory" ? 18 : 8 + Math.min(22, Math.log2(1 + node.tokens) * 2)
+      size: node.type === "directory" ? 18 : 8 + Math.min(22, Math.log2(1 + node.tokens) * 2),
+      font: nodeFont("#eae8f2"), scaling: {label: {enabled: true, min: 12, max: 24}}
     };
   });
 }
@@ -683,17 +814,17 @@ async function rebuild() {
   edges = new vis.DataSet(edgeRecords.map(edge => Object.assign({arrows: currentMode === "imports" ? "to" : {to: {enabled: false}}}, edge)));
   if (currentMode === "folders") {
     bindNetwork({
-      nodes: {shape: "box", margin: 8, font: {color: "#eae8f2"}},
+      nodes: {shape: "box", margin: 8, font: nodeFont("#eae8f2"), scaling: {label: {enabled: true, min: 12, max: 24}}},
       edges: {arrows: {to: {enabled: false}}, color: {color: "#8d879c"}, smooth: false},
-      interaction: {hover: true, dragNodes: true, dragView: true, zoomView: true, selectable: false},
+      interaction: {hover: true, hoverConnectedEdges: true, dragNodes: true, dragView: true, zoomView: true, selectable: false, tooltipDelay: 80},
       layout: FOLDER_LAYOUT,
       physics: FOLDER_PHYSICS
     });
   } else {
     bindNetwork({
-      nodes: {shape: "dot", font: {color: "#e4e0eb"}},
-      edges: {arrows: {to: {enabled: true, scaleFactor: 0.7}}, color: {color: "#666174"}, smooth: false},
-      interaction: {hover: true, dragNodes: true, dragView: true, zoomView: true, selectable: false},
+      nodes: {shape: "dot", font: nodeFont("#e4e0eb"), scaling: {label: {enabled: true, min: 12, max: 24}}},
+      edges: {arrows: {to: {enabled: true, scaleFactor: 0.7}}, color: {color: "#666174"}, smooth: {enabled: true, type: "continuous", roundness: 0.42}},
+      interaction: {hover: true, hoverConnectedEdges: true, dragNodes: true, dragView: true, zoomView: true, selectable: false, tooltipDelay: 80},
       layout: {hierarchical: {enabled: false}},
       physics: IMPORTS_PHYSICS
     });
@@ -701,7 +832,7 @@ async function rebuild() {
   revision = graph.revision;
   selected = new Set();
   if (activePath && !nodeRows.some(row => row.path === activePath)) activePath = null;
-  if (!nodeRows.length) el("file").textContent = "No files available in this project.";
+  if (!nodeRows.length) el("file").textContent = t("empty");
 }
 function applyAppearance(next) {
   if (!next || typeof next !== "object") return;
@@ -718,6 +849,8 @@ function applyAppearance(next) {
     if (typeof next.surface_panel === "string") root.style.setProperty("--surface-panel", normalizeHex(next.surface_panel));
   } catch (err) { /* keep the stylesheet surfaces */ }
   document.body.classList.toggle("no-anim", !next.animations_enabled);
+  applyCopy();
+  inspector();
   if (nodes) renderVisual(hoverId);
 }
 async function applyState(state, allowReload) {
@@ -727,7 +860,7 @@ async function applyState(state, allowReload) {
   selected = new Set(state.selected_paths || []);
   renderVisual(hoverId);
   inspector();
-  if (nodes && nodes.getIds().length === 0) el("file").textContent = "No files available in this project.";
+  if (nodes && nodes.getIds().length === 0) el("file").textContent = t("empty");
   el("count").textContent = fmt(selected.size);
   el("tokens").textContent = fmt(state.selected_tokens);
   el("cost").textContent = money(state.estimated_cost_usd);
@@ -760,7 +893,7 @@ async function poll() {
 window.addEventListener("DOMContentLoaded", () => {
   applyAppearance(appearance);
   if (!window.vis || !vis.Network) {
-    el("error").textContent = "Could not load vis-network from the CDN. Check your connection and reload the page.";
+    el("error").textContent = t("cdn");
     return;
   }
   el("mode-imports").addEventListener("click", () => showMode("imports"));

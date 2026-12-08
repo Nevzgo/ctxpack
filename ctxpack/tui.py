@@ -33,8 +33,8 @@ from textual.widgets.tree import TreeNode
 from .config import (
     CUSTOM_TEMPLATE, CUSTOM_THEME, DEFAULT_CONFIG, PROMPT_TEMPLATES, THEME_PRESETS, AppConfig, ConfigError,
     ConfigStore, PresetStore, appearance_dict, choose_contrast_text, normalize_hex_color, parse_border_style,
-    parse_prompt_template, parse_theme_preset, parse_transition_ms, parse_tree_width, parse_ui_layout,
-    theme_variables_for,
+    parse_prompt_template, parse_theme_preset, parse_transition_ms, parse_tree_width, parse_ui_language,
+    parse_ui_layout, theme_variables_for,
 )
 from .graph import (
     DependencyGraphData, GraphError, GraphNode, GraphServer, GraphState, build_dependency_graph,
@@ -59,6 +59,46 @@ GITHUB_URL = "https://github.com/Nevzgo/ctxpack"
 USDT_TRC20_ADDRESS = "TA68HChPw8nh1bCSMswFwyPCozpfyxwgJa"
 TON_ADDRESS = "UQBipclLMw_5iOXriCEB5TxLrmKVBrGKTN25KM38eCK4s3CY"
 _ONBOARDING = "First run: Space — select | d — Git | Shift+D — deps | v — preview | / — filter | x — skeleton | g — browser | ? — help"
+_UI = {
+    "en": {
+        "project": "Project Files",
+        "budget": "Budget",
+        "model": "Model",
+        "model_cards": "MODEL",
+        "selection": "Selection",
+        "selection_cards": "SELECTION",
+        "cost": "Input cost",
+        "cost_cards": "INPUT COST",
+        "dialog_cards": "CHAT (5 TURNS)",
+        "context": "Context",
+        "context_cards": "CONTEXT",
+        "tokens": "tokens",
+        "prices": "Prices",
+        "estimate": "Estimate uses file contents. The tree and formatting add tokens.",
+        "filter": "Filter files and folders…",
+        "onboarding": _ONBOARDING,
+        "language": "Interface language",
+    },
+    "ru": {
+        "project": "Файлы проекта",
+        "budget": "Бюджет",
+        "model": "Модель",
+        "model_cards": "МОДЕЛЬ",
+        "selection": "Выборка",
+        "selection_cards": "ВЫБОРКА",
+        "cost": "Стоимость ввода",
+        "cost_cards": "СТОИМОСТЬ ВВОДА",
+        "dialog_cards": "ДИАЛОГ (5 ХОДОВ)",
+        "context": "Контекст",
+        "context_cards": "КОНТЕКСТ",
+        "tokens": "токены",
+        "prices": "Цены",
+        "estimate": "Оценка считает содержимое файлов. Дерево и оформление добавляют токены.",
+        "filter": "Фильтр файлов и папок…",
+        "onboarding": "Первый запуск: Space — выбор | d — Git | Shift+D — зависимости | v — просмотр | / — фильтр | x — скелет | g — браузер | ? — справка",
+        "language": "Язык интерфейса",
+    },
+}
 _THEME_OPTIONS = [
     ("Obsidian", "obsidian"), ("Cyberpunk", "cyberpunk"), ("Catppuccin", "catppuccin"),
     ("Nord", "nord"), ("Mono", "mono"), ("Custom", CUSTOM_THEME),
@@ -139,6 +179,9 @@ class SettingsModal(ModalScreen[AppConfig | None]):
     def compose(self) -> ComposeResult:
         with VerticalScroll(classes="dialog"):
             yield Static("Settings", classes="heading")
+            yield Static("Interface language", id="label-language")
+            yield Select([("English", "en"), ("Русский", "ru")],
+                         value=self._config.ui_language, allow_blank=False, id="ui-language")
             yield Static("Selected file tree")
             yield Select([("Ask", "ask"), ("Always include", "always"), ("Never include", "never")],
                          value=self._config.include_tree, allow_blank=False, id="include-tree")
@@ -188,6 +231,8 @@ class SettingsModal(ModalScreen[AppConfig | None]):
     def on_mount(self) -> None:
         self._template_value = self.query_one("#prompt-template", Select).value
         self._theme_value = self.query_one("#theme-preset", Select).value
+        language = self._config.ui_language if self._config.ui_language in _UI else "en"
+        self.query_one("#label-language", Static).update(_UI[language]["language"])
         self._ready = True
 
     def _matching_template(self, text: str) -> str:
@@ -216,6 +261,24 @@ class SettingsModal(ModalScreen[AppConfig | None]):
                 self.query_one("#system-prefix", Input).value = PROMPT_TEMPLATES[str(event.value)]
             finally:
                 self._syncing = False
+        elif event.select.id == "ui-language":
+            try:
+                language = parse_ui_language(event.value)
+            except ConfigError as exc:
+                self.query_one("#settings-error", Static).update(str(exc))
+                return
+            if language == self._config.ui_language:
+                return
+            config = replace(self._config, ui_language=cast(Literal["en", "ru"], language))
+            try:
+                self._store.save(config)
+            except ConfigError as exc:
+                self.query_one("#settings-error", Static).update(str(exc))
+                return
+            self._config = config
+            self.query_one("#label-language", Static).update(_UI[language]["language"])
+            self.query_one("#settings-error", Static).update("")
+            self._on_reset(config)
         elif event.select.id == "ui-layout":
             try:
                 layout = parse_ui_layout(event.value)
@@ -293,6 +356,7 @@ class SettingsModal(ModalScreen[AppConfig | None]):
             theme_preset = parse_theme_preset(self.query_one("#theme-preset", Select).value)
             prompt_template = parse_prompt_template(self.query_one("#prompt-template", Select).value)
             ui_layout = parse_ui_layout(self.query_one("#ui-layout", Select).value)
+            ui_language = parse_ui_language(self.query_one("#ui-language", Select).value)
         except ConfigError as exc:
             error.update(str(exc))
             return
@@ -314,6 +378,7 @@ class SettingsModal(ModalScreen[AppConfig | None]):
             redact_secrets=self.query_one("#redact-secrets", Checkbox).value,
             prompt_template=prompt_template,
             ui_layout=cast(Literal["classic", "cards"], ui_layout),
+            ui_language=cast(Literal["en", "ru"], ui_language),
         )
         try:
             self._store.save(config)
@@ -345,6 +410,9 @@ class SettingsModal(ModalScreen[AppConfig | None]):
             self.query_one("#tree-width", Input).value = str(defaults.tree_width_percent)
             self.query_one("#border-style", Select).value = defaults.border_style
             self.query_one("#ui-layout", Select).value = defaults.ui_layout
+            self.query_one("#ui-language", Select).value = defaults.ui_language
+            self.query_one("#label-language", Static).update(
+                _UI[defaults.ui_language if defaults.ui_language in _UI else "en"]["language"])
             self.query_one("#theme-preset", Select).value = defaults.theme_preset
             self.query_one("#accent-color", Input).value = defaults.accent_color
             self.query_one("#auto-invert", Checkbox).value = defaults.auto_invert_text
@@ -391,6 +459,7 @@ class HelpModal(ModalScreen[None]):
                          "Hovering highlights neighboring files, and dragging keeps the spring layout. "
                          "Shift+G draws the same dependency graph in the terminal. "
                          "Settings (s) apply tree width, borders, layout (classic or cards), color theme, accent, text contrast, and animations immediately. "
+                         "Interface language is English by default and switches to Russian from that same Settings screen. "
                          "Enter and v build the same prompt. When secret detection is on, you can redact matches before copying "
                          "or previewing. "
                          "Directories named *.egg-info, .eggs, .pytest_cache, .mypy_cache, and .ruff_cache, plus "
@@ -1012,15 +1081,26 @@ class CtxPackApp(App[None]):
         if self.graph_server is not None:
             self.graph_server.set_appearance(appearance_dict(self.config))
 
+    def _ui(self, key: str) -> str:
+        language = self.config.ui_language if self.config.ui_language in _UI else "en"
+        return _UI[language][key]
+
     def _sync_layout_copy(self) -> None:
         """Swap dashboard wording. Classic keeps the original sentence case."""
         cards = self.config.ui_layout == "cards"
         home = self._home
-        home.query_one("#model-label", Static).update("MODEL" if cards else "Model")
-        home.query_one("#selection-label", Static).update("SELECTION" if cards else "Selection")
-        home.query_one("#cost-label", Static).update("INPUT COST" if cards else "Input cost")
-        home.query_one("#dialog-label", Static).update("CHAT (5 TURNS)" if cards else "")
-        home.query_one("#context-label", Static).update("CONTEXT" if cards else "Context")
+        home.query_one("#model-label", Static).update(self._ui("model_cards" if cards else "model"))
+        home.query_one("#selection-label", Static).update(self._ui("selection_cards" if cards else "selection"))
+        home.query_one("#cost-label", Static).update(self._ui("cost_cards" if cards else "cost"))
+        home.query_one("#dialog-label", Static).update(self._ui("dialog_cards") if cards else "")
+        home.query_one("#context-label", Static).update(self._ui("context_cards" if cards else "context"))
+        home.query_one("#project").border_title = self._ui("project")
+        home.query_one("#budget").border_title = self._ui("budget")
+        home.query_one("#token-heading", Static).update(self._ui("tokens"))
+        home.query_one("#prices-label", Static).update(self._ui("prices"))
+        home.query_one("#estimate-note", Static).update(self._ui("estimate"))
+        home.query_one("#onboarding", Static).update(self._ui("onboarding"))
+        home.query_one("#tree-filter", _TreeFilter).placeholder = self._ui("filter")
 
     def _dialog_value(self, cost: float | None) -> str:
         """Classic keeps the full sentence. Cards show only the hero amount."""
@@ -1030,6 +1110,8 @@ class CtxPackApp(App[None]):
         else:
             sentence = format_dialog_cost(cost)
             amount = sentence.split(": ", 1)[1] if ": " in sentence else sentence
+        if self.config.ui_language == "ru":
+            sentence = sentence.replace("Chat (", "Диалог (", 1).replace(" turns)", " ходов)", 1)
         return amount if self.config.ui_layout == "cards" else sentence
 
     def get_default_screen(self) -> Screen[None]:
@@ -1059,7 +1141,7 @@ class CtxPackApp(App[None]):
                 yield Static("Context", id="context-label", classes="subheading")
                 yield Static("", id="context", markup=False)
                 yield ProgressBar(total=100, show_eta=False, show_percentage=False, id="context-bar")
-                yield Static("Prices", classes="subheading")
+                yield Static("Prices", id="prices-label", classes="subheading")
                 yield Static("", id="pricing-status", markup=False)
                 yield Static("Estimate uses file contents. The tree and formatting add tokens.",
                              id="estimate-note", classes="subheading")

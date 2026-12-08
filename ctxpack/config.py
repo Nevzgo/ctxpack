@@ -34,6 +34,7 @@ class AppConfig:
     redact_secrets: bool = True
     prompt_template: str = "none"
     ui_layout: Literal["classic", "cards"] = "classic"
+    ui_language: Literal["en", "ru"] = "en"
 
 
 DEFAULT_CONFIG: Final[AppConfig] = AppConfig(
@@ -56,6 +57,7 @@ DEFAULT_CONFIG: Final[AppConfig] = AppConfig(
     redact_secrets=True,
     prompt_template="none",
     ui_layout="classic",
+    ui_language="en",
 )
 
 # Selecting a preset writes its accent. A later manual hex edit is stored as "custom"
@@ -99,6 +101,7 @@ THEME_SURFACES: Final[dict[str, dict[str, str]]] = {
     },
 }
 UI_LAYOUTS: Final[frozenset[str]] = frozenset({"classic", "cards"})
+UI_LANGUAGES: Final[frozenset[str]] = frozenset({"en", "ru"})
 _THEME_IDS = frozenset((*THEME_PRESETS, CUSTOM_THEME))
 _TEMPLATE_IDS = frozenset((*PROMPT_TEMPLATES, CUSTOM_TEMPLATE))
 
@@ -173,6 +176,12 @@ def parse_ui_layout(value: object) -> str:
     return value
 
 
+def parse_ui_language(value: object) -> str:
+    if not isinstance(value, str) or value not in UI_LANGUAGES:
+        raise ConfigError("Interface language must be English or Russian.")
+    return value
+
+
 def parse_prompt_template(value: object) -> str:
     if not isinstance(value, str) or value not in _TEMPLATE_IDS:
         raise ConfigError("Choose a supported prompt role.")
@@ -238,6 +247,7 @@ def appearance_dict(config: AppConfig) -> dict[str, object]:
         "theme_preset": preset,
         "surface_bg": surfaces["graph_bg"],
         "surface_panel": surfaces["graph_panel"],
+        "ui_language": config.ui_language if config.ui_language in UI_LANGUAGES else "en",
     }
 
 
@@ -324,9 +334,10 @@ def _validate(data: object) -> AppConfig:
     )
     template = parse_prompt_template(values.get("prompt_template", DEFAULT_CONFIG.prompt_template))
     layout = parse_ui_layout(values.get("ui_layout", DEFAULT_CONFIG.ui_layout))
+    language = parse_ui_language(values.get("ui_language", DEFAULT_CONFIG.ui_language))
     return AppConfig(
         model.strip(), tree, fmt, gitignore, ignore, threshold, prefix, strip_empty, theme,
-        width, border, accent, invert, animations, transition, preset, redact, template, layout,
+        width, border, accent, invert, animations, transition, preset, redact, template, layout, language,
     )
 
 

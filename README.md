@@ -9,7 +9,7 @@ Pack the files that matter, see what they will cost, and copy a prompt that is r
 
 CtxPack is a terminal UI for local projects. You pick files, watch an OpenRouter input-token budget update as the selection changes, and copy XML or Markdown with one key. Token counts use bundled tiktoken vocabularies, so a scan does not need the network. Prices do: live OpenRouter rates when they can be fetched, then a local cache, then a small built-in fallback.
 
-Shortcuts below are the same keys the app shows.
+The interface is English by default. Settings (`s`) has an interface language control that switches the terminal panels and the browser graph to Russian. Shortcuts below are the same keys the app shows.
 
 <p align="center">
   <img src="docs/media/tui-preview.svg" alt="CtxPack terminal: file tree with token counts beside an OpenRouter budget of $0.0420 and a $0.21 five-turn estimate" width="100%">
@@ -35,7 +35,8 @@ repomix and code2prompt pack a tree into one prompt from the command line. CtxPa
 
 - **Live USD budget.** Input price and context window come from the OpenRouter model list (`u` refreshes it). The panel prices the current selection, not a guess from file size.
 - **Five-turn chat estimate.** A second figure assumes the model rereads the same context on each of five turns.
-- **Browser graph (`g`).** Opens a localhost page with the import graph. Drag a node and the spring layout keeps moving. Switch that page to a folder tree when you want directories instead of imports. The page theme is Obsidian or Matrix, separate from the app theme.
+- **Browser graph (`g`).** Opens a localhost page with the import graph. Drag a node and the spring layout keeps moving. Switch that page between Import Network and Folder Hierarchy. The page theme is Obsidian or Matrix, separate from the app theme. Its labels follow the interface language.
+- **English and Russian.** English is the default. Settings (`s`) → Interface language switches the panels, the graph mode buttons, and the graph tooltips to Russian.
 - **ASCII graph (`Shift+G`).** The same dependency graph, drawn in the terminal.
 - **X-Ray skeleton (`x`).** Python function and method bodies collapse to `...` while signatures and docstrings stay. Other languages drop comments. The source files on disk are not rewritten.
 - **Git selection (`d`) and Smart Git Impact (`Shift+D`).** `d` selects files Git reports as changed. `Shift+D` adds one hop of direct and reverse imports. Deleted paths are left out.
