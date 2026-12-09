@@ -288,31 +288,22 @@ def render_ascii_dependency_graph(graph: DependencyGraphData) -> str:
 
 IMPORTS_PHYSICS: dict[str, object] = {
     "enabled": True,
-    "solver": "barnesHut",
-    "barnesHut": {
-        "gravitationalConstant": -14000,
-        "centralGravity": 0.06,
-        "springLength": 220,
-        "springConstant": 0.02,
-        "damping": 0.22,
-        "avoidOverlap": 1.0,
-    },
-    "stabilization": {"iterations": 160, "fit": False},
+    "engine": "d3-force",
+    "d3AlphaDecay": 0.025,
+    "d3VelocityDecay": 0.32,
+    "linkDistance": 130,
+    "linkStrength": 0.45,
+    "chargeStrength": -450,
+    "centerStrength": 0.06,
 }
 
 FOLDER_LAYOUT: dict[str, object] = {
-    "hierarchical": {
-        "enabled": True,
-        "direction": "UD",
-        "sortMethod": "directed",
-        "levelSeparation": 110,
-        "nodeSpacing": 160,
-        "treeSpacing": 200,
-        "shakeTowards": "roots",
-    }
+    "enabled": True,
+    "dagMode": "lr",
+    "dagLevelDistance": 160,
 }
 
-FOLDER_PHYSICS: dict[str, object] = {"enabled": False, "solver": "barnesHut"}
+FOLDER_PHYSICS: dict[str, object] = {"enabled": False, "engine": "d3-force"}
 
 
 def _safe_language(value: object) -> str:
@@ -400,7 +391,14 @@ button.mode {width:auto;padding:8px 14px;border:1px solid #6d687c;background:#2a
 button.mode.active {background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 button.mode:focus-visible, aside button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 main {display:grid;grid-template-columns:minmax(0,1fr) 290px;height:calc(100dvh - 62px);min-height:480px}
+#stage {position:relative;height:100%;min-height:480px}
 #canvas {height:100%;min-height:480px;background-color:var(--surface-panel);background-image:radial-gradient(#34303d 1px,transparent 1px);background-size:22px 22px}
+#canvas canvas {display:block}
+#forces {position:absolute;left:14px;bottom:14px;z-index:3;width:200px;padding:10px 12px 12px;border:1px solid #39363f;border-radius:12px;background:rgba(21,20,26,.92);color:#c6c0d1;font-size:12px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+#forces[hidden] {display:none}
+#forces strong {display:block;margin-bottom:2px;color:#eae8f2;letter-spacing:.06em}
+#forces label {display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:8px}
+#forces input {grid-column:1 / -1;width:100%;margin:0;accent-color:var(--accent)}
 aside {padding:22px;background:#201e26;border-left:1px solid #39363f;overflow:auto}
 h2 {font-size:1.05rem} dt,.hint {color:#b9b3c6} dl {display:grid;grid-template-columns:1fr auto;gap:8px;margin:15px 0}
 dd {margin:0;font-variant-numeric:tabular-nums} #cost {color:#b8e9c3} #model,#file {overflow-wrap:anywhere}
@@ -414,17 +412,25 @@ body.matrix {color:#d7ffe4;background:#020805}
 body.matrix header {border-bottom-color:#145c38}
 body.matrix h1, body.matrix dt, body.matrix .hint {color:#9dccb0}
 body.matrix #canvas {background-color:#010a06;background-image:radial-gradient(#145c38 1px,transparent 1px)}
+body.matrix #forces {background:rgba(3,20,12,.94);border-color:#145c38;color:#9dccb0}
+body.matrix #forces strong {color:#d7ffe4}
 body.matrix aside {background:#03140c;border-left-color:#145c38}
 body.matrix section+section {border-top-color:#145c38}
 body.matrix #cost {color:#8dffb0}
 </style>
-<script defer src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js"></script>
 </head><body class="__THEME__"><header><strong>CtxPack</strong><h1 id="graph-title" data-i18n="title">Project graph</h1>
 <nav class="modes" id="mode-nav" role="tablist" aria-label="Graph mode">
 <button type="button" class="mode active" id="mode-imports" role="tab" aria-selected="true" data-i18n="imports" title="Show files linked by imports">Import Network</button>
 <button type="button" class="mode" id="mode-folders" role="tab" aria-selected="false" data-i18n="folders" title="Show directories and the files inside them">Folder Hierarchy</button>
 </nav></header>
-<p id="error" role="alert"></p><main><div id="canvas" aria-label="Interactive file graph" data-i18n-aria="canvas"></div>
+<p id="error" role="alert"></p><main><div id="stage"><div id="canvas" aria-label="Interactive file graph" data-i18n-aria="canvas"></div>
+<form id="forces" aria-label="Forces">
+<strong data-i18n="forces">Forces</strong>
+<label><span data-i18n="repel">Repel force</span><span id="repel-value">-450</span><input id="force-repel" type="range" min="-800" max="-20" step="1" value="-450"></label>
+<label><span data-i18n="distance">Link distance</span><span id="distance-value">130</span><input id="force-distance" type="range" min="24" max="280" step="1" value="130"></label>
+<label><span data-i18n="center">Center force</span><span id="center-value">0.06</span><input id="force-center" type="range" min="0" max="1" step="0.01" value="0.06"></label>
+</form></div>
 <aside><section><h2 data-i18n="selection">Selection</h2><p id="model" class="hint"></p>
 <dl><dt data-i18n="files">Files</dt><dd id="count">—</dd><dt data-i18n="tokens">Tokens ≈</dt><dd id="tokens">—</dd>
 <dt data-i18n="cost">Input cost ≈</dt><dd id="cost">—</dd><dt data-i18n="context">Context</dt><dd id="context">—</dd></dl></section>
@@ -439,7 +445,7 @@ const IMPORTS_PHYSICS = __PHYSICS__;
 const FOLDER_LAYOUT = __FOLDER_LAYOUT__;
 const FOLDER_PHYSICS = __FOLDER_PHYSICS__;
 let appearance = __APPEARANCE__;
-const DIM = 0.12;
+const FOCUS_DIM = 0.12;
 const NODE_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 const COPY = {
   en: {
@@ -454,7 +460,8 @@ const COPY = {
     hint: "Click a file to toggle it. Click a folder to select or clear every nested file. Hover to highlight neighboring nodes. An arrow points from a file to its dependency. Drag nodes: connected files stay on springs.",
     none: "nothing selected", partial: "partially selected", all: "fully selected", neutral: "no files",
     selected: "selected", idle: "not selected", tokensWord: "tokens",
-    cdn: "Could not load vis-network from the CDN. Check your connection and reload the page.",
+    forces: "Forces", repel: "Repel force", distance: "Link distance", center: "Center force",
+    cdn: "Could not load d3 from the CDN. Check your connection and reload the page.",
     refresh: "Could not refresh the graph. "
   },
   ru: {
@@ -469,7 +476,8 @@ const COPY = {
     hint: "Щёлкните файл, чтобы выбрать его. Щёлкните папку, чтобы выбрать или снять все вложенные файлы. Наведите курсор, чтобы подсветить соседей. Стрелка ведёт от файла к его зависимости. Перетаскивайте узлы: связанные файлы держатся на пружинах.",
     none: "ничего не выбрано", partial: "выбрано частично", all: "выбрано полностью", neutral: "нет файлов",
     selected: "выбран", idle: "не выбран", tokensWord: "токенов",
-    cdn: "Не удалось загрузить vis-network с CDN. Проверьте соединение и обновите страницу.",
+    forces: "Силы", repel: "Отталкивание", distance: "Длина связи", center: "Сила центра",
+    cdn: "Не удалось загрузить d3 с CDN. Проверьте соединение и обновите страницу.",
     refresh: "Не удалось обновить граф. "
   }
 };
@@ -495,6 +503,8 @@ function applyCopy() {
   const folders = el("mode-folders");
   if (imports) imports.title = t("importsTip");
   if (folders) folders.title = t("foldersTip");
+  const forcesForm = el("forces");
+  if (forcesForm) forcesForm.setAttribute("aria-label", t("forces"));
 }
 const fmt = n => n.toLocaleString(locale() === "ru" ? "ru-RU" : "en-US");
 function money(n) {
@@ -504,7 +514,6 @@ function money(n) {
   if (n >= 0.0001) return "$" + n.toFixed(4);
   return "$" + n.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
 }
-/* contrast-start */
 function channelLinear(channel) {
   const value = channel / 255;
   if (value <= 0.04045) return value / 12.92;
@@ -533,7 +542,6 @@ function normalizeHex(hex) {
   if (typeof hex !== "string" || !/^#[0-9a-fA-F]{6}$/.test(hex)) throw Error("bad color");
   return hex.toLowerCase();
 }
-/* contrast-end */
 function accentColor() {
   try { return normalizeHex(appearance.accent_color); }
   catch (err) { return normalizeHex(themeChosen); }
@@ -542,9 +550,34 @@ function readable(background) {
   if (!appearance.auto_invert_text) return "#eae8f2";
   return chooseContrastText(background);
 }
-let revision = -1, nodes, edges, network, activePath = null, selected = new Set();
-let currentMode = "imports", lastState = null, hoverId = null, hoverToken = 0;
-let edgeRecords = [], filePaths = [];
+function canvasColor() {
+  return document.body.classList.contains("matrix") ? "#010a06" : "#17161c";
+}
+function hexAlpha(hex, alpha) {
+  try {
+    const normalized = normalizeHex(hex);
+    const red = parseInt(normalized.slice(1, 3), 16);
+    const green = parseInt(normalized.slice(3, 5), 16);
+    const blue = parseInt(normalized.slice(5, 7), 16);
+    return "rgba(" + red + "," + green + "," + blue + "," + Math.max(0, Math.min(1, alpha)) + ")";
+  } catch (err) {
+    return "rgba(102,97,116," + alpha + ")";
+  }
+}
+let revision = -1, activePath = null, selected = new Set();
+let currentMode = "imports", lastState = null;
+let nodeRecords = [], edgeRecords = [];
+let simulation = null, canvas = null, ctx = null, zoomBehavior = null;
+let width = 10, height = 10, transform = {k: 1, x: 0, y: 0};
+let hoveredNodeId = null, hoveredNeighbours = new Set();
+let dragging = false, dragMoved = false, swallowClick = false, dragOrigin = {x: 0, y: 0};
+let zoomLabelOpacity = 0, renderGen = 0, rafId = 0, lastFrame = 0;
+let applyingView = false, viewDirty = false;
+const forces = {
+  charge: IMPORTS_PHYSICS.chargeStrength,
+  distance: IMPORTS_PHYSICS.linkDistance,
+  center: IMPORTS_PHYSICS.centerStrength
+};
 let queue = Promise.resolve();
 function enqueue(job) {
   queue = queue.then(job).then(() => { el("error").textContent = ""; })
@@ -558,16 +591,12 @@ async function request(url, path) {
   if (!response.ok) throw Error(data.error || ("HTTP " + response.status));
   return data;
 }
-function canvasColor() {
-  return document.body.classList.contains("matrix") ? "#010a06" : "#17161c";
-}
 function descendantFiles(directory) {
-  if (!nodes) return [];
   const files = [];
-  nodes.forEach(node => {
-    if (node.nodeKind !== "file") return;
+  for (const node of nodeRecords) {
+    if (node.nodeKind !== "file") continue;
     if (directory === "." || (typeof node.path === "string" && node.path.startsWith(directory + "/"))) files.push(node.path);
-  });
+  }
   return files;
 }
 function directoryState(path) {
@@ -583,145 +612,422 @@ function colorsFor(kind, state) {
   const accent = accentColor();
   if (kind === "file") {
     const fill = state === "selected" ? accent : themeNormal;
-    return {background: fill, border: fill, borderWidth: 1};
+    return {background: fill, border: fill};
   }
-  if (state === "all") return {background: accent, border: accent, borderWidth: 1};
-  if (state === "partial") return {background: "#3c3948", border: accent, borderWidth: 3};
-  if (state === "neutral") return {background: "#2a2833", border: "#4e4a5c", borderWidth: 1};
-  return {background: "#3c3948", border: "#6d6878", borderWidth: 1};
+  if (state === "all") return {background: accent, border: accent};
+  if (state === "partial") return {background: "#3c3948", border: accent};
+  if (state === "neutral") return {background: "#2a2833", border: "#4e4a5c"};
+  return {background: "#3c3948", border: "#6d6878"};
 }
-function labelSize() {
-  const scale = network && typeof network.getScale === "function" ? network.getScale() : 1;
-  const safe = Math.max(scale, 0.05);
-  const screen = Math.max(11, Math.min(28, 14 * Math.pow(safe, 0.65)));
-  return Math.round((screen / safe) * 10) / 10;
+function nodeRadius(node) {
+  const span = Math.log2(1 + (node.tokens || 0));
+  const radius = node.nodeKind === "directory" ? 8 + Math.min(7, span * 0.45) : 3.5 + Math.min(11, span * 1.2);
+  node.radius = radius;
+  return radius;
 }
-function nodeFont(color) {
-  return {color: color, face: NODE_FONT, size: labelSize(), strokeWidth: 3, strokeColor: canvasColor()};
+function nodeChosen(node) {
+  return node.nodeKind === "directory" ? directoryState(node.path) === "all" : selected.has(node.path);
 }
-function glowFor(node, zone, active) {
-  const chosen = node.nodeKind === "directory"
-    ? directoryState(node.path) === "all"
-    : selected.has(node.path);
-  if (active && node.id === active) return 1;
-  if (zone && zone.nodes.has(node.id)) return 0.62;
-  if (!zone && chosen) return 0.42;
-  return 0;
+function endId(end) { return end && typeof end === "object" ? end.id : end; }
+function targetNodeAlpha(node) {
+  if (hoveredNodeId == null) return 1;
+  return hoveredNeighbours.has(node.id) ? 1 : FOCUS_DIM;
 }
-function visualRow(node, opacity, glow) {
-  const state = node.nodeKind === "directory" ? directoryState(node.path) : (selected.has(node.path) ? "selected" : "idle");
-  const palette = colorsFor(node.nodeKind, state);
-  const fontBackground = node.nodeKind === "directory" ? palette.background : canvasColor();
-  const amount = glow || 0;
-  return {
-    id: node.id,
-    color: {background: palette.background, border: palette.border},
-    borderWidth: palette.borderWidth,
-    opacity: opacity,
-    shadow: amount > 0.04
-      ? {enabled: true, color: accentColor(), size: 6 + 16 * amount, x: 0, y: 0}
-      : {enabled: false, color: "rgba(0,0,0,0)", size: 0, x: 0, y: 0},
-    font: nodeFont(readable(fontBackground))
-  };
+function targetLinkAlpha(link) {
+  const sid = endId(link.source);
+  const tid = endId(link.target);
+  return hoveredNodeId != null && (sid === hoveredNodeId || tid === hoveredNodeId) ? 0.85 : 0.28;
 }
-function neighborhood(id) {
-  const activeNodes = new Set([id]);
-  const activeEdges = new Set();
-  for (const edge of edgeRecords) {
-    if (edge.from === id || edge.to === id) {
-      activeEdges.add(edge.id);
-      activeNodes.add(edge.from);
-      activeNodes.add(edge.to);
+function updateHoverInfo(newHoveredId) {
+  if (newHoveredId === hoveredNodeId) return;
+  hoveredNodeId = newHoveredId;
+  hoveredNeighbours = new Set();
+  if (newHoveredId != null) {
+    hoveredNeighbours.add(newHoveredId);
+    for (const link of edgeRecords) {
+      const sid = endId(link.source);
+      const tid = endId(link.target);
+      if (sid === newHoveredId || tid === newHoveredId) {
+        hoveredNeighbours.add(sid);
+        hoveredNeighbours.add(tid);
+      }
     }
   }
-  return {nodes: activeNodes, edges: activeEdges};
 }
-function mixChannel(from, to, t) {
-  return Math.round(from + (to - from) * t);
+function stepAlphas(dt) {
+  const duration = appearance && appearance.animations_enabled ? Number(appearance.transition_ms) || 0 : 0;
+  const blend = duration > 0 ? 1 - Math.exp(-dt / (duration * 0.35)) : 1;
+  zoomLabelOpacity = transform.k > 0.75 ? 1 : 0;
+  for (const node of nodeRecords) {
+    const nodeTarget = targetNodeAlpha(node);
+    const nodeFrom = node.currentAlpha == null ? nodeTarget : node.currentAlpha;
+    node.currentAlpha = nodeFrom + (nodeTarget - nodeFrom) * blend;
+    const labelTarget = node.id === hoveredNodeId || zoomLabelOpacity > 0 ? 1 : 0;
+    const labelFrom = node.labelAlpha == null ? labelTarget : node.labelAlpha;
+    node.labelAlpha = labelFrom + (labelTarget - labelFrom) * blend;
+  }
+  for (const link of edgeRecords) {
+    const linkTarget = targetLinkAlpha(link);
+    const linkFrom = link.currentAlpha == null ? linkTarget : link.currentAlpha;
+    link.currentAlpha = linkFrom + (linkTarget - linkFrom) * blend;
+  }
 }
-function mixHex(from, to, t) {
-  const read = hex => {
-    const normalized = normalizeHex(hex);
-    return [parseInt(normalized.slice(1, 3), 16), parseInt(normalized.slice(3, 5), 16), parseInt(normalized.slice(5, 7), 16)];
+function startFrameLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  lastFrame = 0;
+  const gen = renderGen;
+  const tick = now => {
+    if (gen !== renderGen) return;
+    rafId = requestAnimationFrame(tick);
+    const dt = lastFrame ? Math.min(34, now - lastFrame) : 16.7;
+    lastFrame = now;
+    stepAlphas(dt);
+    if (ctx) drawFrame();
   };
-  let start;
-  let end;
-  try { start = read(from); end = read(to); }
-  catch (err) { return to; }
-  const body = [0, 1, 2].map(index => mixChannel(start[index], end[index], t).toString(16).padStart(2, "0")).join("");
-  return "#" + body;
+  rafId = requestAnimationFrame(tick);
 }
-function edgeSnapshot(edge) {
-  const current = edges.get(edge.id);
-  const color = current && current.color && typeof current.color === "object" && typeof current.color.color === "string"
-    ? current.color.color : "#666174";
-  const opacity = current && current.color && typeof current.color === "object" && typeof current.color.opacity === "number"
-    ? current.color.opacity : 1;
-  const width = current && typeof current.width === "number" ? current.width : 1;
-  return {color, opacity, width};
+function traceNode(node, sx, sy, radius) {
+  if (node.nodeKind !== "directory") {
+    ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+    return;
+  }
+  const boxW = Math.max(40, radius * 4.4);
+  const boxH = Math.max(18, radius * 2.15);
+  const x = sx - boxW / 2;
+  const y = sy - boxH / 2;
+  const curve = 6;
+  ctx.moveTo(x + curve, y);
+  ctx.arcTo(x + boxW, y, x + boxW, y + boxH, curve);
+  ctx.arcTo(x + boxW, y + boxH, x, y + boxH, curve);
+  ctx.arcTo(x, y + boxH, x, y, curve);
+  ctx.arcTo(x, y, x + boxW, y, curve);
+  ctx.closePath();
 }
-function renderVisual(active, animate) {
-  if (!nodes || !edges) return;
-  const zone = active ? neighborhood(active) : null;
-  const nodeRows = [];
-  const nodeFrom = new Map();
-  nodes.forEach(node => {
-    const on = !zone || zone.nodes.has(node.id);
-    const current = nodes.get(node.id);
-    nodeFrom.set(node.id, {
-      opacity: current && typeof current.opacity === "number" ? current.opacity : 1,
-      glow: current && current.shadow && current.shadow.enabled && typeof current.shadow.size === "number"
-        ? Math.max(0, Math.min(1, (current.shadow.size - 6) / 16)) : 0
+function drawArrow(tipX, tipY, ux, uy, color, alpha) {
+  const length = 10;
+  const half = 3;
+  const baseX = tipX - ux * length;
+  const baseY = tipY - uy * length;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = hexAlpha(color, alpha);
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(baseX - uy * half, baseY + ux * half);
+  ctx.lineTo(baseX + uy * half, baseY - ux * half);
+  ctx.closePath();
+  ctx.fill();
+}
+function drawFrame() {
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.translate(transform.x, transform.y);
+  ctx.scale(transform.k, transform.k);
+  const k = Math.max(transform.k || 1, 0.05);
+  for (const link of edgeRecords) {
+    const source = link.source;
+    const target = link.target;
+    if (!source || !target || typeof source !== "object" || typeof target !== "object") continue;
+    const hot = hoveredNodeId != null && (source.id === hoveredNodeId || target.id === hoveredNodeId);
+    const alpha = link.currentAlpha == null ? (hot ? 0.85 : 0.28) : link.currentAlpha;
+    const color = hot ? accentColor() : "#8d879c";
+    const dx = target.x - source.x;
+    const dy = target.y - source.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const sourceRadius = source.radius || nodeRadius(source);
+    const targetRadius = target.radius || nodeRadius(target);
+    const arrowLength = currentMode === "imports" ? 10 : 0;
+    if (len > sourceRadius + targetRadius + arrowLength + 0.5) {
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.moveTo(source.x + ux * sourceRadius, source.y + uy * sourceRadius);
+      ctx.lineTo(target.x - ux * (targetRadius + arrowLength), target.y - uy * (targetRadius + arrowLength));
+      ctx.strokeStyle = hexAlpha(color, alpha);
+      ctx.lineWidth = (hot ? 1.6 : 1) / k;
+      ctx.stroke();
+      if (arrowLength) drawArrow(target.x - ux * targetRadius, target.y - uy * targetRadius, ux, uy, color, alpha);
+    }
+  }
+  const corner = typeof transform.invert === "function" ? transform.invert([0, 0]) : [0, 0];
+  const opposite = typeof transform.invert === "function" ? transform.invert([width, height]) : [width, height];
+  const minX = Math.min(corner[0], opposite[0]);
+  const minY = Math.min(corner[1], opposite[1]);
+  const maxX = Math.max(corner[0], opposite[0]);
+  const maxY = Math.max(corner[1], opposite[1]);
+  for (const node of nodeRecords) {
+    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) continue;
+    const radius = node.radius || nodeRadius(node);
+    const alpha = node.currentAlpha == null ? 1 : node.currentAlpha;
+    const state = node.nodeKind === "directory" ? directoryState(node.path) : (selected.has(node.path) ? "selected" : "idle");
+    const palette = colorsFor(node.nodeKind, state);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    traceNode(node, node.x, node.y, radius);
+    ctx.fillStyle = palette.background;
+    ctx.fill();
+    ctx.lineWidth = (state === "partial" ? 2.4 : 1.2) / k;
+    ctx.strokeStyle = palette.border;
+    ctx.stroke();
+    if (nodeChosen(node)) {
+      ctx.beginPath();
+      if (node.nodeKind === "directory") traceNode(node, node.x, node.y, radius + 3.2);
+      else ctx.arc(node.x, node.y, radius + 3.4, 0, Math.PI * 2);
+      ctx.strokeStyle = hexAlpha(accentColor(), 0.92);
+      ctx.lineWidth = 1.35 / k;
+      ctx.stroke();
+    }
+    const labelAlpha = node.labelAlpha == null ? 0 : node.labelAlpha;
+    const onScreen = node.x >= minX - 40 && node.x <= maxX + 40 && node.y >= minY - 20 && node.y <= maxY + 20;
+    if (labelAlpha > 0.02 && onScreen && node.label) {
+      const limit = currentMode === "folders" ? 16 : 28;
+      const name = node.label.length > limit ? node.label.slice(0, limit - 1) + "…" : node.label;
+      const fontPx = (node.id === hoveredNodeId ? 10 : 9);
+      ctx.globalAlpha = alpha * labelAlpha;
+      ctx.font = fontPx + "px " + NODE_FONT;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.lineWidth = 3 / k;
+      ctx.strokeStyle = canvasColor();
+      ctx.fillStyle = readable(node.nodeKind === "directory" ? palette.background : canvasColor());
+      const boxHalf = node.nodeKind === "directory" ? Math.max(18, radius * 2.15) / 2 : radius;
+      const textY = node.y - boxHalf - 3;
+      ctx.strokeText(name, node.x, textY);
+      ctx.fillText(name, node.x, textY);
+    }
+  }
+  ctx.restore();
+}
+function pointerOffset(event) {
+  const source = event && event.sourceEvent ? event.sourceEvent : event;
+  if (source && Number.isFinite(source.offsetX) && Number.isFinite(source.offsetY)) return [source.offsetX, source.offsetY];
+  return [event.x, event.y];
+}
+function hitTest(offsetX, offsetY) {
+  if (!transform || typeof transform.invert !== "function") return null;
+  const point = transform.invert([offsetX, offsetY]);
+  const simX = point[0];
+  const simY = point[1];
+  let best = null;
+  let bestDist = Infinity;
+  for (const node of nodeRecords) {
+    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) continue;
+    const radius = node.radius || nodeRadius(node);
+    const limit = (radius + 6) / transform.k;
+    const dist = Math.hypot(simX - node.x, simY - node.y);
+    if (dist <= limit && dist < bestDist) {
+      best = node;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+function dragSubject(event) {
+  const offset = pointerOffset(event);
+  return hitTest(offset[0], offset[1]);
+}
+function dragStarted(event) {
+  if (!event.subject || !simulation) return;
+  if (!event.active) simulation.alphaTarget(0.25).restart();
+  const mouse = transform.invert(pointerOffset(event));
+  event.subject.fx = event.subject.x;
+  event.subject.fy = event.subject.y;
+  event.subject.__dragOffset = {x: mouse[0] - event.subject.x, y: mouse[1] - event.subject.y};
+  const origin = pointerOffset(event);
+  dragOrigin = {x: origin[0], y: origin[1]};
+  dragMoved = false;
+  dragging = true;
+  updateHoverInfo(event.subject.id);
+}
+function dragDragged(event) {
+  if (!event.subject || typeof transform.invert !== "function") return;
+  const origin = pointerOffset(event);
+  if (Math.hypot(origin[0] - dragOrigin.x, origin[1] - dragOrigin.y) > 4) dragMoved = true;
+  const mouse = transform.invert(origin);
+  event.subject.fx = mouse[0] - event.subject.__dragOffset.x;
+  event.subject.fy = mouse[1] - event.subject.__dragOffset.y;
+}
+function dragEnded(event) {
+  if (!event.subject) return;
+  if (!event.active && simulation) simulation.alphaTarget(0);
+  const tapped = !dragMoved;
+  if (currentMode === "folders" && event.subject._homeX != null) {
+    event.subject.fx = event.subject._homeX;
+    event.subject.fy = event.subject._homeY;
+  } else {
+    event.subject.fx = null;
+    event.subject.fy = null;
+  }
+  dragging = false;
+  swallowClick = true;
+  const offset = pointerOffset(event);
+  const hit = hitTest(offset[0], offset[1]);
+  updateHoverInfo(hit ? hit.id : null);
+  if (canvas) canvas.style.cursor = hit ? "pointer" : "grab";
+  if (tapped) toggleNode(event.subject);
+}
+function zoomed(event) {
+  transform = event.transform;
+  zoomLabelOpacity = transform.k > 0.75 ? 1 : 0;
+  if (!applyingView) viewDirty = true;
+}
+function layoutFolders() {
+  if (FOLDER_LAYOUT.dagMode !== "lr") return;
+  const children = new Map();
+  for (const edge of edgeRecords) {
+    const list = children.get(edge.from) || [];
+    list.push(edge.to);
+    children.set(edge.from, list);
+  }
+  const depth = new Map();
+  const root = nodeRecords.find(node => node.path === ".") || nodeRecords[0];
+  if (!root) return;
+  const pending = [root.id];
+  depth.set(root.id, 0);
+  while (pending.length) {
+    const id = pending.shift();
+    for (const child of children.get(id) || []) {
+      if (depth.has(child)) continue;
+      depth.set(child, depth.get(id) + 1);
+      pending.push(child);
+    }
+  }
+  let maxDepth = 0;
+  depth.forEach(value => { if (value > maxDepth) maxDepth = value; });
+  const columns = new Map();
+  for (const node of nodeRecords) {
+    const level = depth.has(node.id) ? depth.get(node.id) : 0;
+    const column = columns.get(level) || [];
+    column.push(node);
+    columns.set(level, column);
+  }
+  const gap = FOLDER_LAYOUT.dagLevelDistance;
+  columns.forEach((column, level) => {
+    column.sort((a, b) => String(a.label).localeCompare(String(b.label)));
+    column.forEach((node, index) => {
+      node.x = (level - maxDepth / 2) * gap;
+      node.y = (index - (column.length - 1) / 2) * 78;
+      node.fx = node.x;
+      node.fy = node.y;
+      node._homeX = node.x;
+      node._homeY = node.y;
     });
-    nodeRows.push(visualRow(node, on ? 1 : DIM, glowFor(node, zone, active)));
   });
-  const edgeRows = edgeRecords.map(edge => {
-    const on = !zone || zone.edges.has(edge.id);
-    return {
-      id: edge.id,
-      color: {color: on ? accentColor() : "#666174", opacity: on ? 1 : DIM},
-      width: on ? 2 : 1,
-      arrows: currentMode === "imports" ? {to: {enabled: true, scaleFactor: 0.7}} : {to: {enabled: false}}
-    };
+}
+function configureSimulation() {
+  if (!simulation || !window.d3 || FOLDER_PHYSICS.engine !== "d3-force" || IMPORTS_PHYSICS.engine !== "d3-force") return;
+  const d3 = window.d3;
+  if (currentMode === "folders") layoutFolders();
+  simulation.force("link", d3.forceLink(edgeRecords).id(d => d.id).distance(forces.distance).strength(IMPORTS_PHYSICS.linkStrength));
+  simulation.force("charge", d3.forceManyBody().strength(forces.charge));
+  simulation.force("x", d3.forceX(0).strength(forces.center));
+  simulation.force("y", d3.forceY(0).strength(forces.center));
+  simulation.force("collide", d3.forceCollide().radius(d => d.radius + 16));
+  simulation.alphaDecay(IMPORTS_PHYSICS.d3AlphaDecay).velocityDecay(IMPORTS_PHYSICS.d3VelocityDecay);
+}
+function applyForces() {
+  if (!simulation) return;
+  const link = simulation.force("link");
+  const charge = simulation.force("charge");
+  const forceX = simulation.force("x");
+  const forceY = simulation.force("y");
+  if (link) link.distance(forces.distance);
+  if (charge) charge.strength(forces.charge);
+  if (forceX) forceX.strength(forces.center);
+  if (forceY) forceY.strength(forces.center);
+  simulation.alpha(0.5).restart();
+}
+function applyHomeTransform() {
+  if (!zoomBehavior || !canvas || viewDirty || !window.d3) return;
+  applyingView = true;
+  const next = d3.zoomIdentity.translate(width / 2, height / 2).scale(1);
+  d3.select(canvas).call(zoomBehavior.transform, next);
+  applyingView = false;
+  transform = next;
+  zoomLabelOpacity = transform.k > 0.75 ? 1 : 0;
+}
+function resizeCanvas() {
+  if (!canvas) return;
+  const rect = el("canvas").getBoundingClientRect();
+  width = Math.max(10, rect.width);
+  height = Math.max(10, rect.height);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  if (zoomBehavior) zoomBehavior.extent([[0, 0], [width, height]]);
+  applyHomeTransform();
+}
+function destroyNetwork() {
+  renderGen += 1;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  lastFrame = 0;
+  hoveredNodeId = null;
+  hoveredNeighbours = new Set();
+  dragging = false;
+  dragMoved = false;
+  viewDirty = false;
+  if (simulation) simulation.stop();
+  simulation = null;
+  zoomBehavior = null;
+  canvas = null;
+  ctx = null;
+  nodeRecords = [];
+  edgeRecords = [];
+  el("canvas").replaceChildren();
+}
+function bindGraph() {
+  const d3 = window.d3;
+  canvas = document.createElement("canvas");
+  canvas.style.display = "block";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  el("canvas").appendChild(canvas);
+  ctx = canvas.getContext("2d");
+  resizeCanvas();
+  viewDirty = false;
+  simulation = d3.forceSimulation(nodeRecords)
+    .alphaDecay(IMPORTS_PHYSICS.d3AlphaDecay)
+    .velocityDecay(IMPORTS_PHYSICS.d3VelocityDecay);
+  configureSimulation();
+  zoomBehavior = d3.zoom()
+    .extent([[0, 0], [width, height]])
+    .scaleExtent([0.25, 4])
+    .filter(event => {
+      if (event.type === "wheel") return true;
+      if (event.type === "mousedown" || event.type === "pointerdown") return hitTest(event.offsetX, event.offsetY) == null;
+      return !event.button;
+    })
+    .on("zoom", zoomed);
+  d3.select(canvas).call(zoomBehavior);
+  applyHomeTransform();
+  d3.select(canvas).call(d3.drag().container(canvas).subject(dragSubject).on("start", dragStarted).on("drag", dragDragged).on("end", dragEnded));
+  canvas.addEventListener("pointermove", event => {
+    if (dragging) return;
+    const hit = hitTest(event.offsetX, event.offsetY);
+    updateHoverInfo(hit ? hit.id : null);
+    canvas.style.cursor = hit ? "pointer" : "grab";
   });
-  const edgeFrom = new Map(edgeRows.map(row => [row.id, edgeSnapshot(row)]));
-  const apply = () => { nodes.update(nodeRows); edges.update(edgeRows); };
-  const motion = animate !== false && appearance.animations_enabled && appearance.transition_ms;
-  if (!motion) { hoverToken += 1; apply(); return; }
-  const token = ++hoverToken;
-  const started = performance.now();
-  const duration = appearance.transition_ms;
-  const step = now => {
-    if (token !== hoverToken || !nodes || !edges) return;
-    const raw = Math.min(1, (now - started) / duration);
-    const t = 1 - Math.pow(1 - raw, 3);
-    nodes.update(nodeRows.map(row => {
-      const from = nodeFrom.get(row.id) || {opacity: 1, glow: 0};
-      const glow = from.glow + (((row.shadow && row.shadow.enabled) ? Math.max(0, Math.min(1, (row.shadow.size - 6) / 16)) : 0) - from.glow) * t;
-      const painted = Object.assign({}, row, {
-        opacity: from.opacity + (row.opacity - from.opacity) * t,
-        shadow: glow > 0.04
-          ? {enabled: true, color: accentColor(), size: 6 + 16 * glow, x: 0, y: 0}
-          : {enabled: false, color: "rgba(0,0,0,0)", size: 0, x: 0, y: 0}
-      });
-      return painted;
-    }));
-    edges.update(edgeRows.map(row => {
-      const from = edgeFrom.get(row.id) || {color: "#666174", opacity: 1, width: 1};
-      return Object.assign({}, row, {
-        width: from.width + (row.width - from.width) * t,
-        color: {color: mixHex(from.color, row.color.color, t), opacity: from.opacity + (row.color.opacity - from.opacity) * t}
-      });
-    }));
-    if (raw < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+  canvas.addEventListener("pointerleave", () => { if (!dragging) updateHoverInfo(null); });
+  canvas.addEventListener("click", event => {
+    if (swallowClick) { swallowClick = false; return; }
+    const hit = hitTest(event.offsetX, event.offsetY);
+    if (hit) toggleNode(hit);
+  });
+  simulation.alpha(1).restart();
+  startFrameLoop();
+}
+function toggleNode(node) {
+  activePath = node.path;
+  inspector();
+  const url = node.nodeKind === "directory" ? "/toggle-folder" : "/toggle";
+  enqueue(async () => applyState(await request(url, node.path), true));
 }
 function nodeByPath(path) {
-  if (!nodes || path == null) return null;
-  let found = null;
-  nodes.forEach(node => { if (node.path === path) found = node; });
-  return found;
+  if (path == null) return null;
+  return nodeRecords.find(node => node.path === path) || null;
 }
 function inspector() {
   const node = nodeByPath(activePath);
@@ -737,103 +1043,51 @@ function inspector() {
     el("details").textContent = fmt(node.tokens || 0) + " " + t("tokensWord") + " · " + (selected.has(node.path) ? t("selected") : t("idle"));
   }
 }
-function destroyNetwork() {
-  hoverId = null;
-  hoverToken += 1;
-  if (network) { network.destroy(); network = null; }
-  nodes = null; edges = null; edgeRecords = [];
-  el("canvas").replaceChildren();
+function rowsFromImport(payload) {
+  return payload.nodes.map(node => ({
+    id: node.path, path: node.path, label: node.path.split("/").pop(), nodeKind: "file", tokens: node.tokens
+  }));
 }
-function bindNetwork(options) {
-  network = new vis.Network(el("canvas"), {nodes: nodes, edges: edges}, options);
-  network.on("click", event => {
-    const id = network.getNodeAt(event.pointer.DOM);
-    if (id === undefined || !nodes.get(id)) return;
-    const node = nodes.get(id);
-    activePath = node.path;
-    inspector();
-    const url = node.nodeKind === "directory" ? "/toggle-folder" : "/toggle";
-    enqueue(async () => applyState(await request(url, node.path), true));
-  });
-  network.on("hoverNode", params => { hoverId = params.node; renderVisual(hoverId); inspector(); });
-  network.on("blurNode", () => { hoverId = null; renderVisual(null); });
-  network.on("dragStart", () => {
-    if (currentMode === "imports" && network) network.setOptions({physics: IMPORTS_PHYSICS});
-  });
-  network.on("dragging", params => {
-    if (currentMode !== "imports" || !params.nodes || !params.nodes.length) return;
-  });
-  network.on("dragEnd", params => {
-    if (nodes && params.nodes && params.nodes.length) {
-      nodes.update(params.nodes.map(id => ({id: id, fixed: {x: false, y: false}})));
-    }
-    if (currentMode === "imports" && network) network.setOptions({physics: IMPORTS_PHYSICS});
-  });
-  network.on("zoom", () => { if (nodes) renderVisual(hoverId, false); });
-  if (currentMode === "folders") {
-    requestAnimationFrame(() => { if (network) network.fit({animation: false}); });
-  } else {
-    network.once("stabilizationIterationsDone", () => { if (network) network.fit({animation: false}); });
-  }
-}
-function rowsFromImport(graph) {
-  filePaths = graph.nodes.map(node => node.path);
-  return graph.nodes.map(node => {
-    const title = document.createElement("span");
-    title.textContent = node.path;
-    return {
-      id: node.path, path: node.path, label: node.path.split("/").pop(), nodeKind: "file", tokens: node.tokens, title: title,
-      shape: "dot", size: 8 + Math.min(26, Math.log2(1 + node.tokens) * 2),
-      font: nodeFont("#eae8f2"), scaling: {label: {enabled: true, min: 12, max: 24}}
-    };
-  });
-}
-function rowsFromFolders(graph) {
-  filePaths = graph.nodes.filter(node => node.type === "file").map(node => node.path);
-  return graph.nodes.map(node => {
-    const title = document.createElement("span");
-    title.textContent = node.path === "." ? node.label : node.path;
-    return {
-      id: node.id, path: node.path, label: node.label, nodeKind: node.type, tokens: node.tokens, title: title,
-      shape: node.type === "directory" ? "box" : "dot",
-      size: node.type === "directory" ? 18 : 8 + Math.min(22, Math.log2(1 + node.tokens) * 2),
-      font: nodeFont("#eae8f2"), scaling: {label: {enabled: true, min: 12, max: 24}}
-    };
-  });
+function rowsFromFolders(payload) {
+  return payload.nodes.map(node => ({
+    id: node.id, path: node.path, label: node.label, nodeKind: node.type, tokens: node.tokens
+  }));
 }
 async function rebuild() {
-  const graph = await request(currentMode === "folders" ? "/graph?mode=folders" : "/graph?mode=imports");
+  const payload = await request(currentMode === "folders" ? "/graph?mode=folders" : "/graph?mode=imports");
   destroyNetwork();
-  const nodeRows = currentMode === "folders" ? rowsFromFolders(graph) : rowsFromImport(graph);
-  nodes = new vis.DataSet(nodeRows);
-  edgeRecords = graph.edges.map((edge, index) => ({
+  nodeRecords = currentMode === "folders" ? rowsFromFolders(payload) : rowsFromImport(payload);
+  edgeRecords = payload.edges.map((edge, index) => ({
     id: "e" + index,
-    from: currentMode === "folders" ? edge.source : edge.source,
-    to: currentMode === "folders" ? edge.target : edge.target
+    source: edge.source,
+    target: edge.target,
+    from: edge.source,
+    to: edge.target
   }));
-  edges = new vis.DataSet(edgeRecords.map(edge => Object.assign({arrows: currentMode === "imports" ? "to" : {to: {enabled: false}}}, edge)));
-  if (currentMode === "folders") {
-    bindNetwork({
-      nodes: {shape: "box", margin: 8, font: nodeFont("#eae8f2"), scaling: {label: {enabled: true, min: 12, max: 24}}},
-      edges: {arrows: {to: {enabled: false}}, color: {color: "#8d879c"}, smooth: false},
-      interaction: {hover: true, hoverConnectedEdges: true, dragNodes: true, dragView: true, zoomView: true, selectable: false, tooltipDelay: 80},
-      layout: FOLDER_LAYOUT,
-      physics: FOLDER_PHYSICS
-    });
-  } else {
-    bindNetwork({
-      nodes: {shape: "dot", font: nodeFont("#e4e0eb"), scaling: {label: {enabled: true, min: 12, max: 24}}},
-      edges: {arrows: {to: {enabled: true, scaleFactor: 0.7}}, color: {color: "#666174"}, smooth: {enabled: true, type: "continuous", roundness: 0.42}},
-      interaction: {hover: true, hoverConnectedEdges: true, dragNodes: true, dragView: true, zoomView: true, selectable: false, tooltipDelay: 80},
-      layout: {hierarchical: {enabled: false}},
-      physics: IMPORTS_PHYSICS
-    });
-  }
-  revision = graph.revision;
+  nodeRecords.forEach((node, index) => {
+    nodeRadius(node);
+    const angle = index * 2.399963;
+    const ring = 12 + index * 4;
+    node.x = Math.cos(angle) * ring;
+    node.y = Math.sin(angle) * ring;
+    node.vx = 0;
+    node.vy = 0;
+    node.currentAlpha = 1;
+    node.labelAlpha = 0;
+  });
+  edgeRecords.forEach(link => { link.currentAlpha = 0.28; });
+  const panel = el("forces");
+  if (panel) panel.hidden = currentMode !== "imports";
+  revision = payload.revision;
   selected = new Set();
-  if (activePath && !nodeRows.some(row => row.path === activePath)) activePath = null;
-  if (!nodeRows.length) el("file").textContent = t("empty");
+  if (activePath && !nodeRecords.some(node => node.path === activePath)) activePath = null;
+  if (!nodeRecords.length) {
+    el("file").textContent = t("empty");
+    return;
+  }
+  bindGraph();
 }
+function renderVisual() {}
 function applyAppearance(next) {
   if (!next || typeof next !== "object") return;
   appearance = next;
@@ -851,16 +1105,16 @@ function applyAppearance(next) {
   document.body.classList.toggle("no-anim", !next.animations_enabled);
   applyCopy();
   inspector();
-  if (nodes) renderVisual(hoverId);
+  renderVisual();
 }
 async function applyState(state, allowReload) {
   lastState = state;
   if (state.appearance) applyAppearance(state.appearance);
   if (allowReload && revision !== state.revision) await rebuild();
   selected = new Set(state.selected_paths || []);
-  renderVisual(hoverId);
+  renderVisual();
   inspector();
-  if (nodes && nodes.getIds().length === 0) el("file").textContent = t("empty");
+  if (!nodeRecords.length && revision >= 0) el("file").textContent = t("empty");
   el("count").textContent = fmt(selected.size);
   el("tokens").textContent = fmt(state.selected_tokens);
   el("cost").textContent = money(state.estimated_cost_usd);
@@ -869,7 +1123,7 @@ async function applyState(state, allowReload) {
 }
 function showMode(mode) {
   if (mode !== "imports" && mode !== "folders") return;
-  if (mode === currentMode && network) return;
+  if (mode === currentMode && simulation) return;
   currentMode = mode;
   for (const id of ["mode-imports", "mode-folders"]) {
     const button = el(id);
@@ -877,25 +1131,52 @@ function showMode(mode) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", active ? "true" : "false");
   }
-  const canvas = el("canvas");
+  const panel = el("forces");
+  if (panel) panel.hidden = mode !== "imports";
+  const surface = el("canvas");
   const fade = Boolean(appearance.animations_enabled && appearance.transition_ms);
-  if (fade) canvas.style.opacity = "0";
+  if (fade) surface.style.opacity = "0";
   enqueue(async () => {
     await rebuild();
     if (lastState) await applyState(lastState, false);
-    canvas.style.opacity = "1";
+    surface.style.opacity = "1";
   });
 }
 async function poll() {
   await enqueue(async () => applyState(await request("/state"), true));
   setTimeout(poll, 750);
 }
+function bindForceControls() {
+  const repel = el("force-repel");
+  const distance = el("force-distance");
+  const center = el("force-center");
+  repel.value = String(IMPORTS_PHYSICS.chargeStrength);
+  distance.value = String(IMPORTS_PHYSICS.linkDistance);
+  center.value = String(IMPORTS_PHYSICS.centerStrength);
+  const sync = () => {
+    forces.charge = Number(repel.value);
+    forces.distance = Number(distance.value);
+    forces.center = Number(center.value);
+    el("repel-value").textContent = String(forces.charge);
+    el("distance-value").textContent = String(Math.round(forces.distance));
+    el("center-value").textContent = forces.center.toFixed(2);
+    applyForces();
+  };
+  repel.addEventListener("input", sync);
+  distance.addEventListener("input", sync);
+  center.addEventListener("input", sync);
+  el("repel-value").textContent = String(forces.charge);
+  el("distance-value").textContent = String(forces.distance);
+  el("center-value").textContent = Number(forces.center).toFixed(2);
+}
 window.addEventListener("DOMContentLoaded", () => {
   applyAppearance(appearance);
-  if (!window.vis || !vis.Network) {
+  if (!window.d3 || !d3.forceSimulation) {
     el("error").textContent = t("cdn");
     return;
   }
+  bindForceControls();
+  new ResizeObserver(() => resizeCanvas()).observe(el("canvas"));
   el("mode-imports").addEventListener("click", () => showMode("imports"));
   el("mode-folders").addEventListener("click", () => showMode("folders"));
   el("deps").addEventListener("click", () => {
